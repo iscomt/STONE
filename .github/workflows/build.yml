@@ -50,13 +50,9 @@ jobs:
           ls -la build/windows
 
       - name: Export Android
-        env:
-          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/debug.keystore
-          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
-          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
           mkdir -p build/android
-          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls -la "$GITHUB_WORKSPACE/debug.keystore"
           godot --headless --export-debug "Android" build/android/dolddoggi.apk
           ls -la build/android
 
