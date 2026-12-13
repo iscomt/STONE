@@ -1,0 +1,72 @@
+name: build-game
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: "4.3"
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up export templates
+        run: |
+          mkdir -v -p ~/.local/share/godot/export_templates/
+          mv /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          ls ~/.local/share/godot/export_templates/
+
+      - name: Debug keystore for Android
+        run: |
+          keytool -genkeypair -v -keystore $GITHUB_WORKSPACE/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Import project
+        run: timeout 300 godot --headless --editor --quit || true
+
+      - name: Export Windows
+        run: |
+          mkdir -p build/windows
+          godot --headless --export-release "Windows Desktop" build/windows/dolddoggi.exe
+          ls -la build/windows
+
+      - name: Export Android
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          mkdir -p build/android
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          godot --headless --export-debug "Android" build/android/dolddoggi.apk
+          ls -la build/android
+
+      - name: Package
+        run: |
+          cd build/windows && zip -r ../dolddoggi-windows.zip . && cd ../..
+          cp build/android/dolddoggi.apk build/dolddoggi-android.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dolddoggi-builds
+          path: |
+            build/dolddoggi-windows.zip
+            build/dolddoggi-android.apk
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: 돌도끼 원정대 빌드 ${{ github.run_number }}
+          prerelease: true
+          files: |
+            build/dolddoggi-windows.zip
+            build/dolddoggi-android.apk
