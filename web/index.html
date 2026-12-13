@@ -319,7 +319,7 @@ function move(dx,dy){if(!S||B||mv||ov.classList.contains('on'))return;const nx=S
 function goMap(m,x,y,msg){if(HUNT)setHunt(false);S.m=m;MAP=m=='c'?MAPC:MAPV;S.x=x;S.y=y;mv=null;hud();save();if(msg)toast(msg)}
 const POOL=[[['dodo',10],['fire',10],['bronto',10],['horn',10],['boar',10],['snail',10],['seal',4],['arma',4]],[['magma',8],['ptero',8],['stego',8],['fire',5],['arma',4],['mam',2],['saber',2]],[['cbat',10],['crys',8],['snail',8],['arma',8],['seal',6],['stego',4],['mam',2]]];
 function wpick(p){let t=p.reduce((a,b)=>a+b[1],0)*rnd();for(const[k,w]of p){if((t-=w)<0)return k}return p[0][0]}
-function wild(z){stop();const n=S.lv<3?(rnd()<.7?1:2):(rnd()<.5?1:rnd()<.7?2:3),band=S.y>=11?[1,2]:S.y>=9?[1,3]:S.y>=7?[2,4]:[3,5];startBattle(Array.from({length:n},()=>mkPet(wpick(POOL[z]),z==2?R(5,9):z?R(7,12):R(band[0],band[1]))))}
+function wild(z){stop();EASY=z==0&&S.lv<5;const n=S.lv<3?(rnd()<.8?1:2):S.lv<6?(rnd()<.6?1:2):(rnd()<.5?1:rnd()<.7?2:3),band=S.y>=11?[1,2]:S.y>=9?[1,3]:S.y>=7?[2,4]:[3,5],cap=S.lv+1;startBattle(Array.from({length:n},()=>mkPet(wpick(POOL[z]),z==2?R(5,9):z?R(7,12):Math.min(R(band[0],band[1]),Math.max(1,cap)))))}
 let hold=null,hdir=null;const stop=()=>{clearInterval(hold);hold=null};
 function startHold(f){f();stop();hold=setInterval(f,200)}
 document.querySelectorAll('[data-d]').forEach(b=>{const[x,y]=b.dataset.d.split(',').map(Number);b.addEventListener('pointerdown',e=>{e.preventDefault();if(HUNT)setHunt(false,'자동 사냥을 멈췄어요.');startHold(()=>move(x,y))});['pointerup','pointerleave','pointercancel'].forEach(v=>b.addEventListener(v,stop))});
@@ -342,8 +342,8 @@ function pop(id,txt,col){const el=$(id);if(!el)return;const s=document.createEle
 function banner(t,c){const b=document.createElement('div');b.className='ban'+(c?' '+c:'');b.textContent=t;$('fd').appendChild(b);setTimeout(()=>b.remove(),1600)}
 function stars(id){const el=$(id);if(!el)return;for(let i=0;i<10;i++){const s=document.createElement('span'),a=i/10*6.283;s.className='star';s.textContent='★';s.style.setProperty('--dx',Math.cos(a)*60+'px');s.style.setProperty('--dy',Math.sin(a)*48+'px');el.appendChild(s);setTimeout(()=>s.remove(),950)}}
 const FL=[];function flog(m){FL.push(m);if(FL.length>3)FL.shift();const e=$('flog');if(e)e.innerHTML=FL.map(x=>`<div>${esc(x)}</div>`).join('')}
-function startBattle(fs,boss){const bp=S.pets.find(p=>p.id==S.bp&&p.hp>0);
- B={boss,C:U('c',S),P:bp?U('p',bp):null,F:fs.map((f,i)=>Object.assign(U('f',f),{dom:'f'+i})),cmd:{},ph:'c',tm:30,pick:null,turn:0,amb:boss?null:(rnd()<.12?'us':rnd()<.12?'them':null)};
+function startBattle(fs,boss){if(boss)EASY=false;const bp=S.pets.find(p=>p.id==S.bp&&p.hp>0);
+ B={boss,C:U('c',S),P:bp?U('p',bp):null,F:fs.map((f,i)=>Object.assign(U('f',f),{dom:'f'+i})),cmd:{},ph:'c',tm:30,pick:null,turn:0,easy:!boss&&EASY,amb:boss?null:(rnd()<.12?'us':rnd()<.12?'them':null)};
  anim('stage','snap');$('bgw').innerHTML=bgsvg(S.m=='c'?2:S.y<=4);
  FO.innerHTML=B.F.map((u,i)=>`<button class="u foe${u.r.sp=='rex'?' big':''}" data-f="${i}" id="f${i}" style="left:${FP[i][0]}%;top:${FP[i][1]}%"><span class="spr">${dino(u.r.sp)}</span><span class="tag"><b>${u.n}</b> Lv.${u.r.lv} ${elv(u.e)}<span class="bar"><i></i></span></span></button>`).join('');
  $('u-p').innerHTML=B.P?`<span class="spr">${dino(B.P.r.sp)}</span><span class="tag"><b>${B.P.n}</b> Lv.${B.P.r.lv}<span class="bar"><i></i></span><small></small></span>`:'';
@@ -356,22 +356,26 @@ function phaseC(f){B.ph='c';B.pick=null;if(f){B.cmd={};B.tm=30;clearInterval(B.i
  CB.innerHTML=`<button data-c="atk">공격</button><button data-c="def">방어</button><button data-c="cap">포획</button><button data-c="meat">고기 ${S.meat}</button><button data-c="run">도망</button><button data-c="auto" class="${S.auto?'aon':''}">자동 ${S.auto?'ON':'OFF'}</button>`;if(S.auto||HUNT)setTimeout(autoPick,HUNT?300:450)}
 function autoPick(){if(!B||B.ph=='x'||!(S.auto||HUNT)||B.pick)return;const live=B.F.map((u,i)=>al(u)?i:-1).filter(i=>i>=0);if(!live.length)return;
  if(B.ph=='c'&&S.meat>0&&(B.C.r.hp<mx(B.C)*.45||(B.P&&al(B.P)&&B.P.r.hp<mx(B.P)*.35)))return setCmd({t:'meat'});
+ if(B.ph=='c'&&HUNT&&!B.boss&&S.meat<=0&&B.C.r.hp<mx(B.C)*.5)return setCmd({t:'run'});
  const L1=HUNT&&S.hcap&&!B.boss&&(S.pets.length<5||S.box.length<BOXMAX)?live.find(i=>B.F[i].r.lv==1):undefined;
  if(L1!==undefined){const u=B.F[L1],ratio=u.r.hp/mx(u);if(B.ph=='c')return setCmd(ratio<.6?{t:'cap',f:L1}:{t:'atk',f:L1});const other=live.find(i=>i!==L1);return setCmd(other!==undefined?{t:'atk',f:other}:{t:'def'})}
  setCmd({t:'atk',f:live[0]})}
 /* 자동 사냥: 사냥터를 돌아다니며 전투는 자동, 체력이 낮으면 고기를 먹고, 없으면 멈춘다 */
-let HUNT=false,huntT=null,HZ='.';
+let HUNT=false,huntT=null,HZ='.',HRET=false,EASY=false;const hminY=()=>S.lv<3?10:S.lv<5?8:0,hok=(x,y,g)=>MAP[y][x]==g&&(g!='.'||y>=hminY());
 function huntUI(){const a=$('hb'),c=$('hc');if(a){a.textContent='자동 사냥 '+(HUNT?'ON':'OFF');a.classList.toggle('aon',HUNT)}if(c&&S){c.textContent='Lv.1 자동 포획 '+(S.hcap?'ON':'OFF');c.classList.toggle('aon',!!S.hcap)}}
-function setHunt(on,msg){HUNT=on;clearInterval(huntT);if(on){const h=MAP[S.y][S.x];HZ=S.m=='c'?':':h=='V'||S.y<=4?'V':'.';huntT=setInterval(huntTick,220)}huntUI();if(msg)toast(msg)}
+function setHunt(on,msg){HUNT=on;HRET=false;clearInterval(huntT);if(on){const h=MAP[S.y][S.x];HZ=S.m=='c'?':':h=='V'||S.y<=4?'V':'.';huntT=setInterval(huntTick,220)}huntUI();if(msg)toast(msg)}
 const hwalk=c=>c=='G'?gateOpen():!'TRb~HSEABCXK'.includes(c);
-function hstep(){const key=(x,y)=>y*12+x,prev={},q=[[S.x,S.y]];prev[key(S.x,S.y)]=null;const D=[[0,-1],[1,0],[0,1],[-1,0]];
- while(q.length){const[x,y]=q.shift();if(MAP[y][x]==HZ&&!(x==S.x&&y==S.y)){let c=[x,y],p=prev[key(x,y)];while(p&&!(p[0]==S.x&&p[1]==S.y)){c=p;p=prev[key(p[0],p[1])]}return[c[0]-S.x,c[1]-S.y]}
-  for(const[dx,dy]of D){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=12||ny>=16||key(nx,ny)in prev||!hwalk(MAP[ny][nx]))continue;prev[key(nx,ny)]=[x,y];q.push([nx,ny])}}return null}
+function hstep(goal){goal=goal||HZ;const key=(x,y)=>y*12+x,prev={},q=[[S.x,S.y]];prev[key(S.x,S.y)]=null;const D=[[0,-1],[1,0],[0,1],[-1,0]];
+ while(q.length){const[x,y]=q.shift();if(hok(x,y,goal)&&!(x==S.x&&y==S.y)){let c=[x,y],p=prev[key(x,y)];while(p&&!(p[0]==S.x&&p[1]==S.y)){c=p;p=prev[key(p[0],p[1])]}return[c[0]-S.x,c[1]-S.y]}
+  for(const[dx,dy]of D){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=12||ny>=16||key(nx,ny)in prev||(!hwalk(MAP[ny][nx])&&MAP[ny][nx]!=goal))continue;prev[key(nx,ny)]=[x,y];q.push([nx,ny])}}return null}
 function huntTick(){if(!HUNT||!S||B||mv||ov.classList.contains('on'))return;
  const pet=S.pets.find(p=>p.id==S.bp),lowC=S.hp<cmax()*.6,lowP=pet&&pet.hp>0&&pet.hp<mhp(pet)*.5;
- if(pet&&pet.hp<=0)return setHunt(false,'전투 펫이 기절해서 자동 사냥을 멈췄어요. 치료소에 들르세요.');
- if(lowC||lowP){if(S.meat>0){S.meat--;if(lowC)S.hp=Math.min(cmax(),S.hp+40);else pet.hp=Math.min(mhp(pet),pet.hp+40);save();hud();toast('자동 사냥: 고기를 먹었다 (남은 고기 '+S.meat+')');return}return setHunt(false,'체력이 낮고 고기가 없어서 자동 사냥을 멈췄어요. 치료소에 들르세요.')}
- if(MAP[S.y][S.x]==HZ){const D=[[0,-1],[1,0],[0,1],[-1,0]].filter(([dx,dy])=>{const nx=S.x+dx,ny=S.y+dy;return nx>=0&&ny>=0&&nx<12&&ny<16&&MAP[ny][nx]==HZ});if(D.length){const d=D[R(0,D.length-1)];move(d[0],d[1]);return}}
+ if(HRET){if(S.hp>=cmax()&&(!pet||pet.hp>=mhp(pet))){HRET=false;if(S.shell>=30&&S.meat<3){const k=Math.min(3,Math.floor((S.shell-20)/10));S.meat+=k;S.shell-=k*10;hud();save();flog(`편의점에서 고기 ${k}개를 샀다`)}toast('다 나았다! 다시 사냥하러 간다.');return}const st=hstep('H');if(st)return move(st[0],st[1]);return setHunt(false,'치료소로 가는 길을 못 찾았어요.')}
+ const goHeal=m=>{if(S.m=='c')return setHunt(false,m+' 동굴 밖 치료소에 들르세요.');HRET=true;flog(m+' 치료소로 돌아간다');toast(m+' 치료소로 돌아가요.')};
+ if(pet&&pet.hp<=0)return goHeal('전투 펫이 기절했다.');
+ if(S.meat<=0&&(S.hp<cmax()*.75||(pet&&pet.hp<mhp(pet)*.6)))return goHeal('고기가 떨어졌다.');
+ if(lowC||lowP){if(S.meat>0){S.meat--;if(lowC)S.hp=Math.min(cmax(),S.hp+40);else pet.hp=Math.min(mhp(pet),pet.hp+40);save();hud();toast('자동 사냥: 고기를 먹었다 (남은 고기 '+S.meat+')');return}return goHeal('고기가 떨어졌다.')}
+ if(hok(S.x,S.y,HZ)){const D=[[0,-1],[1,0],[0,1],[-1,0]].filter(([dx,dy])=>{const nx=S.x+dx,ny=S.y+dy;return nx>=0&&ny>=0&&nx<12&&ny<16&&hok(nx,ny,HZ)});if(D.length){const d=D[R(0,D.length-1)];move(d[0],d[1]);return}}
  const st=hstep();if(st)move(st[0],st[1]);else setHunt(false,'사냥터로 가는 길을 못 찾았어요.')}
 const GUIDE=`<h2>하는 법</h2>
 <h3>목표</h3><p>펫을 잡고 좋은 놈을 키워서 원정을 이어가요. 초원(Lv.1~5) → 장로의 성인식 시험 → 어둠 동굴(Lv.5~9)과 동굴 대장 → 화산 관문 → 화산 지대(Lv.7~12) → 화산왕.</p><h3>성인식 시험</h3><p>레벨 5, 펫 4종 도감 등록, 전투 10승을 채운 뒤 장로에게 보고하면 통과예요. 조개 50, 고기 5를 받고 마을 동쪽 어둠 동굴이 열려요.</p><h3>의뢰 게시판</h3><p>장로에게 의뢰를 하나씩 받을 수 있어요(특정 펫 쓰러뜨리기, 잡아 오기, 전투 승리). 다 채우면 장로에게 가서 조개와 고기를 받아요.</p><h3>펫 기술</h3><p>강타: 1.6배, 가장 늦게 · 연속공격: 0.65배로 두 번 · 독니: 0.8배 + 3턴 독 · 잠재우기: 0.7배 + 50% 확률로 2턴 잠(맞으면 깸) · 몸막이: 가장 먼저 나가 이번 턴 주인 대신 맞음 · 배수진: 이번 전투 공격 1.4배, 방어 0.6배.</p>
@@ -383,7 +387,7 @@ const GUIDE=`<h2>하는 법</h2>
 <h3>충성도</h3><p>펫이 기절하면 충성도가 6 떨어지고, 레벨업 +2, 고기를 주면 +3. 60 아래면 "NO!" 하며 명령을 안 듣고, 10 이하로 떨어지면 떠나요.</p>
 <h3>마을</h3><p>치료소: 들어가면 모두 회복 · 24시 편의점: 고기, 돌도끼, 가죽옷 · 장로: 힌트와 급수 감정 · 카드 투기장: 펫 카드 3장으로 대결, 이기면 조개.</p>
 <h3>탑승</h3><p>물방울룡, 바위뿔, 멧돌돼지, 털뭉치는 탈 수 있어요(캐릭터와 레벨 차이 5 미만). 타면 빨리 걷고 전투 경험치 40%를 같이 받아요.</p>
-<h3>자동 사냥</h3><p>자동 사냥을 켜면 지금 있는 사냥터(초원, 동굴, 화산)를 알아서 돌아다니며 싸워요. 전투 사이에 체력이 60% 아래면, 전투 중엔 45% 아래면 고기를 먹고, 고기가 없거나 전투 펫이 기절하면 멈춰요. Lv.1 자동 포획을 켜면 레벨 1 펫이 나올 때 체력을 깎아서 잡아요. 방향키를 누르면 바로 멈춰요.</p>
+<h3>자동 사냥</h3><p>자동 사냥을 켜면 지금 있는 사냥터(초원, 동굴, 화산)를 알아서 돌아다니며 싸워요. 전투 사이에 체력이 60% 아래면, 전투 중엔 45% 아래면 고기를 먹어요. 고기가 떨어지거나 전투 펫이 기절하면 치료소에 가서 회복하고(조개가 30개 넘으면 고기도 몇 개 사요) 다시 사냥하러 가요. 동굴 안에서는 그냥 멈춰요. Lv.1 자동 포획을 켜면 레벨 1 펫이 나올 때 체력을 깎아서 잡아요. 방향키를 누르면 바로 멈춰요.</p>
 <h3>저장</h3><p>행동할 때마다 자동 저장돼요.</p><div class="row"><button id="cl">닫기</button></div>`;
 function phaseP(){B.ph='p';B.pick=null;head(`${B.P.n}의 명령`);CB.innerHTML=`<button data-c="atk">공격</button><button data-c="sk" title="${SKD[SP[B.P.r.sp].sk]}">${SP[B.P.r.sp].sk}</button><button data-c="def">방어</button>`;if(S.auto||HUNT)setTimeout(autoPick,HUNT?250:350)}
 function tick(){if(!B||B.ph=='x')return;B.tm--;head(CT.dataset.t);if(B.tm<=0){const f=B.F.findIndex(al);if(!B.cmd.c)B.cmd.c={t:'atk',f};if(B.P&&al(B.P)&&!B.cmd.p)B.cmd.p={t:'atk',f};resolve()}}
@@ -434,7 +438,7 @@ async function hit(A,D,m,sk){let a=A.st(),d=D.st();if(A.bz)a={...a,atk:a.atk*1.4
  anim(A.dom,A.k=='f'?'lr':'ll');await wait(160);
  D.mis=0;if(rnd()<.03+cl((d.spd-a.spd)/120,0,.2)){D.mis=1;snd('miss');log(`${nm} ${D.n}이(가) 피했다. MISS`);pop(D.dom,'MISS','#fff');anim(D.dom,'dodge');return wait(650)}
  const cr=rnd()<.04+cl((a.spd-d.spd)/100,0,.15),em=elm(A.e,D.e);
- let v=(cr?a.atk*1.75:a.atk*1.4-d.def*.6)*em*m*(.9+rnd()*.2);if(D.def)v*=cr?.6:.4;v=Math.max(1,rd(v));
+ let v=Math.max(cr?a.atk*1.75:a.atk*1.4-d.def*.6,a.atk*.35)*em*m*(.9+rnd()*.2);if(D.def)v*=cr?.6:.4;if(A.k=='f'&&B.easy)v*=.7;v=Math.max(1,rd(v));
  D.r.hp=Math.max(0,D.r.hp-v);if(D.slp>0&&D.r.hp>0){D.slp=0;setTimeout(()=>pop(D.dom,'깼다!','#fff'),300)}snd(cr?'crit':'hit');anim(D.dom,'shake');anim(D.dom,'flash');pop(D.dom,v+(cr?'!':''),cr?'#ffd23a':D.k=='f'?'#fff':'#ff8a7a');
  log(`${nm} ${D.n}에게 ${v}${cr?' 크리티컬!':''}${em>1.05?' (속성 유리)':em<.95?' (속성 불리)':''}${D.def?' (방어)':''}`);upd();await wait(700);
  if(D.r.hp<=0){if(D.k=='f')log(`${D.n}을(를) 쓰러뜨렸다!`);else if(D.k=='p'){D.r.loyal=Math.max(0,D.r.loyal-6);log(`${D.n}이(가) 기절했다… (충성도 -6)`)}else log(`${S.name}이(가) 쓰러졌다…`);await wait(700)}}
