@@ -78,8 +78,8 @@ button:focus-visible{outline:3px solid var(--lava);outline-offset:2px}
   </div>
  </div>
  <div class="pad"><button data-d="-1,0" aria-label="왼쪽 위">↖</button><button data-d="0,-1" aria-label="오른쪽 위">↗</button><button data-d="0,1" aria-label="왼쪽 아래">↙</button><button data-d="1,0" aria-label="오른쪽 아래">↘</button></div>
- <p class="hint">화면을 길게 누르거나 방향키를 누르고 있으면 계속 걸어요</p>
- <div class="row"><button id="mb">상태 · 펫 · 가방</button></div>
+ <p class="hint">화면을 길게 누르거나 방향키를 누르고 있으면 계속 걸어요. 처음이면 "하는 법"을 눌러 보세요.</p>
+ <div class="row"><button id="mb">상태 · 펫 · 가방</button><button id="gd">하는 법</button></div><div class="row"><button id="hb">자동 사냥 OFF</button><button id="hc">Lv.1 자동 포획 OFF</button></div>
 </div>
 
 <style>
@@ -289,15 +289,18 @@ function move(dx,dy){if(!S||B||mv||ov.classList.contains('on'))return;const nx=S
  mv0=()=>{mv0=null;if(c=='H'){healAll();hud();toast('치료소: 너와 펫 모두 회복했다!')}else if(c=='.'&&rnd()<.1)wild(0);else if(c=='V'&&rnd()<.13)wild(1);save()}}
 const POOL=[[['dodo',10],['fire',10],['bronto',10],['horn',10],['boar',10],['snail',10],['seal',4],['arma',4]],[['magma',8],['ptero',8],['stego',8],['fire',5],['arma',4],['mam',2],['saber',2]]];
 function wpick(p){let t=p.reduce((a,b)=>a+b[1],0)*rnd();for(const[k,w]of p){if((t-=w)<0)return k}return p[0][0]}
-function wild(z){stop();const n=rnd()<.5?1:rnd()<.7?2:3;startBattle(Array.from({length:n},()=>mkPet(wpick(POOL[z]),z?R(7,12):R(1,5))))}
+function wild(z){stop();const n=S.lv<3?(rnd()<.7?1:2):(rnd()<.5?1:rnd()<.7?2:3),band=S.y>=11?[1,2]:S.y>=9?[1,3]:S.y>=7?[2,4]:[3,5];startBattle(Array.from({length:n},()=>mkPet(wpick(POOL[z]),z?R(7,12):R(band[0],band[1]))))}
 let hold=null,hdir=null;const stop=()=>{clearInterval(hold);hold=null};
 function startHold(f){f();stop();hold=setInterval(f,200)}
-document.querySelectorAll('[data-d]').forEach(b=>{const[x,y]=b.dataset.d.split(',').map(Number);b.addEventListener('pointerdown',e=>{e.preventDefault();startHold(()=>move(x,y))});['pointerup','pointerleave','pointercancel'].forEach(v=>b.addEventListener(v,stop))});
-cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();hdir=[e.clientX-r.left-r.width/2,e.clientY-r.top-r.height*.55];const go=()=>{const[a,b]=hdir;move(...(a>=0?(b<0?[0,-1]:[1,0]):(b<0?[-1,0]:[0,1])))};startHold(go)});
+document.querySelectorAll('[data-d]').forEach(b=>{const[x,y]=b.dataset.d.split(',').map(Number);b.addEventListener('pointerdown',e=>{e.preventDefault();if(HUNT)setHunt(false,'자동 사냥을 멈췄어요.');startHold(()=>move(x,y))});['pointerup','pointerleave','pointercancel'].forEach(v=>b.addEventListener(v,stop))});
+cv.addEventListener('pointerdown',e=>{if(HUNT){setHunt(false,'자동 사냥을 멈췄어요.');return}const r=cv.getBoundingClientRect();hdir=[e.clientX-r.left-r.width/2,e.clientY-r.top-r.height*.55];const go=()=>{const[a,b]=hdir;move(...(a>=0?(b<0?[0,-1]:[1,0]):(b<0?[-1,0]:[0,1])))};startHold(go)});
 cv.addEventListener('pointermove',e=>{if(!hold)return;const r=cv.getBoundingClientRect();hdir=[e.clientX-r.left-r.width/2,e.clientY-r.top-r.height*.55]});
 ['pointerup','pointerleave','pointercancel'].forEach(v=>cv.addEventListener(v,stop));
 addEventListener('keydown',e=>{const k={ArrowUp:[0,-1],ArrowRight:[1,0],ArrowDown:[0,1],ArrowLeft:[-1,0]}[e.key];if(k){e.preventDefault();move(...k)}});
 $('mb').addEventListener('click',()=>{if(S&&!B)openMenu('c')});
+$('gd').addEventListener('click',()=>{if(B)return;box.innerHTML=GUIDE;ov.classList.add('on')});
+$('hb').addEventListener('click',()=>{if(!S||B)return;setHunt(!HUNT,HUNT?'':'자동 사냥 시작! 방향키를 누르면 멈춰요.')});
+$('hc').addEventListener('click',()=>{if(!S)return;S.hcap=!S.hcap;save();huntUI();toast(S.hcap?'Lv.1 펫이 나오면 체력을 깎아서 잡아요.':'자동 포획을 껐어요.')});
 
 /* ---------- 전투 ---------- */
 const CB=$('cb'),CT=$('ct'),FO=$('foes'),FP=[[3,4],[26,25],[4,50]];
@@ -317,9 +320,39 @@ function upd(){if(!B)return;const set=(el,u)=>{if(!el||!u)return;const m=mx(u),w
  B.F.forEach((u,i)=>set($('f'+i),u));set($('u-p'),B.P);set($('u-c'),B.C)}
 function head(t){CT.dataset.t=t;CT.textContent=`${t} · ${B.tm}초`}
 function phaseC(f){B.ph='c';B.pick=null;if(f){B.cmd={};B.tm=30;clearInterval(B.iv);B.iv=setInterval(tick,1000)}head(`${S.name}의 명령`);
- CB.innerHTML=`<button data-c="atk">공격</button><button data-c="def">방어</button><button data-c="cap">포획</button><button data-c="meat">고기 ${S.meat}</button><button data-c="run">도망</button><button data-c="auto" class="${S.auto?'aon':''}">자동 ${S.auto?'ON':'OFF'}</button>`;if(S.auto)setTimeout(autoPick,450)}
-function autoPick(){if(!B||B.ph=='x'||!S.auto||B.pick)return;const f=B.F.findIndex(al);if(f<0)return;setCmd({t:'atk',f})}
-function phaseP(){B.ph='p';B.pick=null;head(`${B.P.n}의 명령`);CB.innerHTML=`<button data-c="atk">공격</button><button data-c="sk">${SP[B.P.r.sp].sk}</button><button data-c="def">방어</button>`;if(S.auto)setTimeout(autoPick,350)}
+ CB.innerHTML=`<button data-c="atk">공격</button><button data-c="def">방어</button><button data-c="cap">포획</button><button data-c="meat">고기 ${S.meat}</button><button data-c="run">도망</button><button data-c="auto" class="${S.auto?'aon':''}">자동 ${S.auto?'ON':'OFF'}</button>`;if(S.auto||HUNT)setTimeout(autoPick,HUNT?300:450)}
+function autoPick(){if(!B||B.ph=='x'||!(S.auto||HUNT)||B.pick)return;const live=B.F.map((u,i)=>al(u)?i:-1).filter(i=>i>=0);if(!live.length)return;
+ if(B.ph=='c'&&S.meat>0&&(B.C.r.hp<mx(B.C)*.45||(B.P&&al(B.P)&&B.P.r.hp<mx(B.P)*.35)))return setCmd({t:'meat'});
+ const L1=HUNT&&S.hcap&&!B.boss&&(S.pets.length<5||S.box.length<BOXMAX)?live.find(i=>B.F[i].r.lv==1):undefined;
+ if(L1!==undefined){const u=B.F[L1],ratio=u.r.hp/mx(u);if(B.ph=='c')return setCmd(ratio<.6?{t:'cap',f:L1}:{t:'atk',f:L1});const other=live.find(i=>i!==L1);return setCmd(other!==undefined?{t:'atk',f:other}:{t:'def'})}
+ setCmd({t:'atk',f:live[0]})}
+/* 자동 사냥: 사냥터를 돌아다니며 전투는 자동, 체력이 낮으면 고기를 먹고, 없으면 멈춘다 */
+let HUNT=false,huntT=null,HZ='.';
+function huntUI(){const a=$('hb'),c=$('hc');if(a){a.textContent='자동 사냥 '+(HUNT?'ON':'OFF');a.classList.toggle('aon',HUNT)}if(c&&S){c.textContent='Lv.1 자동 포획 '+(S.hcap?'ON':'OFF');c.classList.toggle('aon',!!S.hcap)}}
+function setHunt(on,msg){HUNT=on;clearInterval(huntT);if(on){const h=MAP[S.y][S.x];HZ=h=='V'||S.y<=4?'V':'.';huntT=setInterval(huntTick,220)}huntUI();if(msg)toast(msg)}
+const hwalk=c=>!'TRb~HSEAB'.includes(c);
+function hstep(){const key=(x,y)=>y*12+x,prev={},q=[[S.x,S.y]];prev[key(S.x,S.y)]=null;const D=[[0,-1],[1,0],[0,1],[-1,0]];
+ while(q.length){const[x,y]=q.shift();if(MAP[y][x]==HZ&&!(x==S.x&&y==S.y)){let c=[x,y],p=prev[key(x,y)];while(p&&!(p[0]==S.x&&p[1]==S.y)){c=p;p=prev[key(p[0],p[1])]}return[c[0]-S.x,c[1]-S.y]}
+  for(const[dx,dy]of D){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=12||ny>=16||key(nx,ny)in prev||!hwalk(MAP[ny][nx]))continue;prev[key(nx,ny)]=[x,y];q.push([nx,ny])}}return null}
+function huntTick(){if(!HUNT||!S||B||mv||ov.classList.contains('on'))return;
+ const pet=S.pets.find(p=>p.id==S.bp),lowC=S.hp<cmax()*.6,lowP=pet&&pet.hp>0&&pet.hp<mhp(pet)*.5;
+ if(pet&&pet.hp<=0)return setHunt(false,'전투 펫이 기절해서 자동 사냥을 멈췄어요. 치료소에 들르세요.');
+ if(lowC||lowP){if(S.meat>0){S.meat--;if(lowC)S.hp=Math.min(cmax(),S.hp+40);else pet.hp=Math.min(mhp(pet),pet.hp+40);save();hud();toast('자동 사냥: 고기를 먹었다 (남은 고기 '+S.meat+')');return}return setHunt(false,'체력이 낮고 고기가 없어서 자동 사냥을 멈췄어요. 치료소에 들르세요.')}
+ if(MAP[S.y][S.x]==HZ){const D=[[0,-1],[1,0],[0,1],[-1,0]].filter(([dx,dy])=>{const nx=S.x+dx,ny=S.y+dy;return nx>=0&&ny>=0&&nx<12&&ny<16&&MAP[ny][nx]==HZ});if(D.length){const d=D[R(0,D.length-1)];move(d[0],d[1]);return}}
+ const st=hstep();if(st)move(st[0],st[1]);else setHunt(false,'사냥터로 가는 길을 못 찾았어요.')}
+const GUIDE=`<h2>하는 법</h2>
+<h3>목표</h3><p>펫을 잡고, 같은 종끼리 바탕을 비교해서 좋은 놈을 키워, 북쪽 화산 꼭대기의 화산왕을 쓰러뜨리세요.</p>
+<h3>이동</h3><p>방향키 ↖↗↙↘를 누르거나, 화면에서 가고 싶은 쪽을 누르고 있으면 걸어요. 초록 풀숲은 Lv.1~5(마을 가까울수록 약하고 북쪽으로 갈수록 강해요), 북쪽 화산 지대는 Lv.7~12 야생 펫이 나와요.</p>
+<h3>전투</h3><p>매 턴 캐릭터와 전투 펫이 각각 명령을 내려요(30초 안에 안 고르면 자동 공격). 순발력이 높은 쪽이 먼저 움직이고, 방어는 가장 먼저, 강타는 가장 나중에 나가요. 속성은 지 → 수 → 화 → 풍 → 지 순서로 강해서 유리하면 최대 30% 더 아파요.</p>
+<h3>포획</h3><p>캐릭터 명령에서 포획을 고르고 대상을 눌러요. 체력을 많이 깎을수록, 내 레벨보다 낮을수록 잘 잡혀요. 파티(5마리)가 꽉 차면 마을 보관소(20마리)로 가요.</p>
+<h3>좋은 펫 고르기</h3><p>카드 아래 공·방·순·내 숫자는 같은 종·같은 레벨 평균을 100으로 본 값이에요. 106 이상 초록, 94 이하 빨강. 같은 종이 2마리 이상이면 펫 탭에서 비교할 수 있고, 성장 기록에서 레벨업마다 오른 수치를 볼 수 있어요. 레벨 1로 잡아야 바탕을 제대로 볼 수 있어요. 장로에게 조개 20개를 내면 급수(S~D)를 감정해 줘요.</p>
+<h3>키우기</h3><p>캐릭터는 레벨업마다 능력치 포인트 3을 받아 직접 올려요(체력 = 내구력 +4, 완력 = 공격, 건강 = 방어, 스피드 = 순발). 펫은 레벨업하면 자동으로 크고, 오른 수치가 표시돼요.</p>
+<h3>충성도</h3><p>펫이 기절하면 충성도가 6 떨어지고, 레벨업 +2, 고기를 주면 +3. 60 아래면 "NO!" 하며 명령을 안 듣고, 10 이하로 떨어지면 떠나요.</p>
+<h3>마을</h3><p>치료소: 들어가면 모두 회복 · 24시 편의점: 고기, 돌도끼, 가죽옷 · 장로: 힌트와 급수 감정 · 카드 투기장: 펫 카드 3장으로 대결, 이기면 조개.</p>
+<h3>탑승</h3><p>물방울룡, 바위뿔, 멧돌돼지, 털뭉치는 탈 수 있어요(캐릭터와 레벨 차이 5 미만). 타면 빨리 걷고 전투 경험치 40%를 같이 받아요.</p>
+<h3>자동 사냥</h3><p>자동 사냥을 켜면 지금 있는 사냥터(초원 또는 화산)를 알아서 돌아다니며 싸워요. 전투 사이에 체력이 60% 아래면, 전투 중엔 45% 아래면 고기를 먹고, 고기가 없거나 전투 펫이 기절하면 멈춰요. Lv.1 자동 포획을 켜면 레벨 1 펫이 나올 때 체력을 깎아서 잡아요. 방향키를 누르면 바로 멈춰요.</p>
+<h3>저장</h3><p>행동할 때마다 자동 저장돼요.</p><div class="row"><button id="cl">닫기</button></div>`;
+function phaseP(){B.ph='p';B.pick=null;head(`${B.P.n}의 명령`);CB.innerHTML=`<button data-c="atk">공격</button><button data-c="sk">${SP[B.P.r.sp].sk}</button><button data-c="def">방어</button>`;if(S.auto||HUNT)setTimeout(autoPick,HUNT?250:350)}
 function tick(){if(!B||B.ph=='x')return;B.tm--;head(CT.dataset.t);if(B.tm<=0){const f=B.F.findIndex(al);if(!B.cmd.c)B.cmd.c={t:'atk',f};if(B.P&&al(B.P)&&!B.cmd.p)B.cmd.p={t:'atk',f};resolve()}}
 function setCmd(o){if(B.ph=='c'){B.cmd.c=o;if(B.P&&al(B.P))phaseP();else resolve()}else{B.cmd.p=o;resolve()}}
 function choose(t){
@@ -372,8 +405,8 @@ async function win(){const ks=B.F.filter(u=>!u.cap&&u.r.hp<=0),ex=ks.reduce((s,u
  if(B.boss){S.boss=true;log('화산왕을 쓰러뜨렸다! 부족의 영웅이 되었다!');await wait(1800)}
  for(const p of [...S.pets])if(p.loyal<=10){S.pets=S.pets.filter(x=>x!==p);if(S.bp==p.id)S.bp=S.pets[0]?.id;if(S.rp==p.id)S.rp=null;log(`${SP[p.sp].n}이(가) 주인을 떠났다… Leave`);await wait(1400)}
  end()}
-async function lose(){log('눈앞이 캄캄해진다… 마을 치료소에서 깨어났다. (조개 10% 잃음)');await wait(1800);S.shell=Math.floor(S.shell*.9);healAll();S.x=5;S.y=13;end()}
-function end(){const got=B&&B.got;clearInterval(B&&B.iv);B=null;if(got)setTimeout(()=>flipCard(got[0]),250);$('bt').className='';FO.innerHTML='';$('u-p').innerHTML='';$('u-c').innerHTML='';$('bgw').innerHTML='';save();hud()}
+async function lose(){if(HUNT)setTimeout(()=>toast('자동 사냥 중 쓰러져서 멈췄어요. 레벨을 올리거나 고기를 챙겨 다시 해 보세요.'),2600);setHunt(false);log('눈앞이 캄캄해진다… 마을 치료소에서 깨어났다. (조개 10% 잃음)');await wait(1800);S.shell=Math.floor(S.shell*.9);healAll();S.x=5;S.y=13;end()}
+function end(){const got=B&&B.got;clearInterval(B&&B.iv);B=null;if(got){if(HUNT)setTimeout(()=>toast(`새 펫 ${SP[got[0].sp].n} Lv.${got[0].lv}을(를) 잡았다! (펫 탭에서 확인)`),300);else setTimeout(()=>flipCard(got[0]),250)}$('bt').className='';FO.innerHTML='';$('u-p').innerHTML='';$('u-c').innerHTML='';$('bgw').innerHTML='';save();hud()}
 
 /* ---------- 메뉴 · 상점 · 장로 · 캐릭터 생성 ---------- */
 function card(p,o={}){const b=SP[p.sp],s=pst(p),g=p.appr?grade(p):'x',C=ECARD[b.el.indexOf(Math.max(...b.el))];
@@ -464,7 +497,7 @@ box.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return
  if(d.st){T.st=d.st;return drawCreate()}
  if(t.id=='go'){S={made:1,name:(T.name.trim()||'돌돌이').slice(0,6),look:T.look,el:T.el,pts:T.pts,free:0,lv:1,exp:0,gear:{},shell:30,meat:3,pets:[],bp:null,rp:null,x:5,y:13,boss:false,dex:{},arena:0,box:[],auto:false,mute:false};
   S.hp=cmax();const p=mkPet(T.st,1);S.dex[T.st]=1;p.loyal=100;S.pets=[p];S.bp=p.id;save();ov.classList.remove('on');box.innerHTML='';hud();toast('화면을 누르거나 방향키로 걸어요. 풀숲에서 야생 공룡이 나와요!')}});
-load();hud();if(!S)create();setTimeout(cloudInit,0);
+load();hud();huntUI();if(!S)create();setTimeout(cloudInit,0);
 }
 </script>
 </body></html>
