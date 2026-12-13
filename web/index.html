@@ -39,7 +39,7 @@ button:focus-visible{outline:3px solid var(--lava);outline-offset:2px}
  <div class="top"><h1>돌도끼 원정대</h1><span class="j" id="zone"></span></div>
  <div class="stat"><span id="who"></span><span id="hpv"></span><span>조개 <b id="sh">0</b></span><span>고기 <b id="mt">0</b></span></div>
  <div class="stage" id="stage">
-  <canvas id="cv"></canvas><div id="toast"></div>
+  <canvas id="cv"></canvas><div id="toast"></div><div id="flog"></div>
 
 <style>
 #bt{position:absolute;inset:0;z-index:5;display:none;flex-direction:column;background:#1e140b}
@@ -70,6 +70,18 @@ button:focus-visible{outline:3px solid var(--lava);outline-offset:2px}
 .dodge{animation:dg .35s}@keyframes dg{50%{transform:translate(14px,-6px)}}
 .lr{animation:lr .32s}@keyframes lr{50%{transform:translate(26px,10px)}}
 .ll{animation:ll .32s}@keyframes ll{50%{transform:translate(-26px,-10px)}}
+.pop.big{font-size:36px;color:#ffd23a!important;-webkit-text-stroke:2px #5a1a08}
+.ban{position:absolute;left:50%;top:7%;transform:translateX(-50%);background:linear-gradient(#d8cdbf,#8a7a6a);border:3px solid var(--line);border-radius:10px;padding:5px 20px;font:21px Jua;color:#2b1d10;z-index:4;white-space:nowrap;box-shadow:0 5px 0 #3a2a1c;animation:bn 1.5s forwards;pointer-events:none}
+.ban.red{background:linear-gradient(#ffb8a0,#c8502a);color:#fff;-webkit-text-stroke:1px #3a1408}.ban.gold{background:linear-gradient(#fff0a8,#e0a020)}
+@keyframes bn{0%{transform:translate(-50%,-80px) rotate(-4deg)}18%{transform:translate(-50%,0) rotate(2deg)}26%{transform:translate(-50%,-6px) rotate(0)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-6px)}}
+.snap{animation:snap .28s}@keyframes snap{0%{filter:brightness(4) saturate(0)}100%{filter:none}}
+.res{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);min-width:62%;background:linear-gradient(#e6dccd,#a8998a);border:3px solid var(--line);border-radius:12px;box-shadow:0 6px 0 #3a2a1c;padding:6px 12px 8px;z-index:4;color:#2b1d10;font-size:14px;animation:rs .3s cubic-bezier(.3,1.6,.5,1)}
+.res h4{margin:0 0 4px;text-align:center;font:20px Jua;letter-spacing:2px}.res div{display:flex;justify-content:space-between;gap:12px;border-top:2px dashed #7a6a5a;padding:2px 0}.res b{font-family:Jua;font-weight:400}
+@keyframes rs{from{transform:translate(-50%,-50%) scale(.4);opacity:0}}
+.star{position:absolute;left:50%;top:40%;font-size:20px;color:#ffd23a;-webkit-text-stroke:1px #8a5a08;pointer-events:none;z-index:3;animation:st .9s ease-out forwards}
+@keyframes st{from{transform:translate(-50%,-50%) scale(.3);opacity:1}to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.2) rotate(200deg);opacity:0}}
+#flog{position:absolute;left:6px;bottom:6px;z-index:3;max-width:78%;pointer-events:none;font-size:11.5px;line-height:1.35;color:#fff3cf}
+#flog div{background:rgba(26,16,8,.62);border-radius:6px;padding:1px 6px;margin-top:2px;animation:fg .3s}@keyframes fg{from{opacity:0;transform:translateY(6px)}}
 </style>
   <div id="bt">
    <div class="field" id="fd"><div id="bgw"></div><div id="foes"></div><div class="u ally" id="u-p" style="left:63%;top:16%"></div><div class="u ally" id="u-c" style="left:66%;top:52%"></div></div>
@@ -163,7 +175,7 @@ const ECARD=[['#e8f8d0','#8cc860','#cdeeb0'],['#e0f0ff','#6aa8e0','#c8e4ff'],['#
 const TIPS=["레벨 5, 펫 4종, 전투 10승을 채우면 성인식 시험을 통과한 걸로 쳐 주마. 그러면 동쪽 어둠 동굴이 열린다.","어둠 동굴의 수정껍질 대장을 쓰러뜨려야 화산으로 가는 관문이 열린단다.","풀숲에선 야생 공룡이 떼로 튀어나온단다. 매 턴 너와 펫이 각각 한 번씩 행동하지.","지는 수를, 수는 화를, 화는 풍을, 풍은 지를 이긴다. 속성은 합쳐서 10이란다.","체력을 깎아 둘수록 밧줄 포획이 잘 되지. 레벨 1짜리를 잡아야 바탕을 제대로 볼 수 있어.","펫이 기절하면 충성도가 떨어진다. 60 아래면 'NO!' 하고 말을 안 듣고, 바닥나면 떠나 버리지.","물방울룡과 바위뿔은 등에 탈 수 있다. 너와 레벨 차이가 5 미만이어야 해.","스피드가 높으면 먼저 움직이고, 잘 피하고, 크리티컬도 잘 터진단다.","북쪽 화산 꼭대기의 화산왕은 부하 둘을 끼고 있다. 레벨 12는 넘겨서 가거라."];
 const KEY='stonepets2',ELOPT=[[10,0,0,0],[5,5,0,0],[0,10,0,0],[0,5,5,0],[0,0,10,0],[0,0,5,5],[0,0,0,10],[5,0,0,5]];
 let S=null,B=null,T=null,tip=0,menuTab='c',GID=0;
-const $=id=>document.getElementById(id),wait=ms=>new Promise(r=>setTimeout(r,ms)),R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=Math.random;
+const $=id=>document.getElementById(id),wait=ms=>new Promise(r=>setTimeout(r,ms*(B?(HUNT?.5:.75):1))),R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=Math.random;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function save(){if(!S)return;S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}cloudQueue()}
 /* 계정 저장: 앱 안 브라우저 저장소는 지워질 수 있어서, 진행 상황을 계정(db)에 함께 저장한다 */
@@ -326,14 +338,17 @@ const log=m=>$('log').textContent=m;
 function U(k,r){return k=='c'?{k,r,n:S.name,e:S.el,st:cst,dom:'u-c'}:{k,r,n:SP[r.sp].n,e:SP[r.sp].el,st:()=>pst(r),dom:k=='p'?'u-p':''}}
 const al=u=>!!u&&u.r.hp>0&&!u.cap,mx=u=>rd(u.st().hp);
 function anim(id,c){const el=$(id);if(!el)return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c)}
-function pop(id,txt,col){const el=$(id);if(!el)return;const s=document.createElement('span');s.className='pop';s.textContent=txt;s.style.color=col;el.appendChild(s);setTimeout(()=>s.remove(),950)}
+function pop(id,txt,col){const el=$(id);if(!el)return;const s=document.createElement('span');s.className='pop'+(/!$/.test(String(txt))?' big':'');s.textContent=txt;s.style.color=col;el.appendChild(s);setTimeout(()=>s.remove(),950)}
+function banner(t,c){const b=document.createElement('div');b.className='ban'+(c?' '+c:'');b.textContent=t;$('fd').appendChild(b);setTimeout(()=>b.remove(),1600)}
+function stars(id){const el=$(id);if(!el)return;for(let i=0;i<10;i++){const s=document.createElement('span'),a=i/10*6.283;s.className='star';s.textContent='★';s.style.setProperty('--dx',Math.cos(a)*60+'px');s.style.setProperty('--dy',Math.sin(a)*48+'px');el.appendChild(s);setTimeout(()=>s.remove(),950)}}
+const FL=[];function flog(m){FL.push(m);if(FL.length>3)FL.shift();const e=$('flog');if(e)e.innerHTML=FL.map(x=>`<div>${esc(x)}</div>`).join('')}
 function startBattle(fs,boss){const bp=S.pets.find(p=>p.id==S.bp&&p.hp>0);
- B={boss,C:U('c',S),P:bp?U('p',bp):null,F:fs.map((f,i)=>Object.assign(U('f',f),{dom:'f'+i})),cmd:{},ph:'c',tm:30,pick:null};
- anim('stage','swirl');$('bgw').innerHTML=bgsvg(S.m=='c'?2:S.y<=4);
+ B={boss,C:U('c',S),P:bp?U('p',bp):null,F:fs.map((f,i)=>Object.assign(U('f',f),{dom:'f'+i})),cmd:{},ph:'c',tm:30,pick:null,turn:0,amb:boss?null:(rnd()<.12?'us':rnd()<.12?'them':null)};
+ anim('stage','snap');$('bgw').innerHTML=bgsvg(S.m=='c'?2:S.y<=4);
  FO.innerHTML=B.F.map((u,i)=>`<button class="u foe${u.r.sp=='rex'?' big':''}" data-f="${i}" id="f${i}" style="left:${FP[i][0]}%;top:${FP[i][1]}%"><span class="spr">${dino(u.r.sp)}</span><span class="tag"><b>${u.n}</b> Lv.${u.r.lv} ${elv(u.e)}<span class="bar"><i></i></span></span></button>`).join('');
  $('u-p').innerHTML=B.P?`<span class="spr">${dino(B.P.r.sp)}</span><span class="tag"><b>${B.P.n}</b> Lv.${B.P.r.lv}<span class="bar"><i></i></span><small></small></span>`:'';
  $('u-c').innerHTML=`<span class="spr">${MAN(S.look)}</span><span class="tag"><b>${esc(S.name)}</b> Lv.${S.lv}<span class="bar"><i></i></span><small></small></span>`;
- $('bt').className='on';upd();log(boss=='cave'?'동굴 깊은 곳에서 수정껍질 대장이 굴림갑들을 데리고 나타났다!':boss?'땅이 울린다… 화산왕이 부하들을 데리고 나타났다!':`야생 공룡 ${B.F.length}마리가 나타났다!${B.P?'':' (전투 펫 없이 혼자 싸운다)'}`);phaseC(true)}
+ $('bt').className='on';setTimeout(()=>banner(boss=='cave'?'동굴 대장 출현!':boss?'화산왕 출현!':B.amb=='us'?'기습을 했다!':B.amb=='them'?'기습을 당했다!':`야생 펫 ${B.F.length}마리!`,boss||B.amb=='them'?'red':B.amb=='us'?'gold':''),60);upd();log(B.amb=='us'?'우리가 먼저 덮쳤다! 첫 턴엔 적이 움직이지 못한다.':B.amb=='them'?'기습을 당했다! 첫 턴엔 적이 먼저 움직인다.':boss=='cave'?'동굴 깊은 곳에서 수정껍질 대장이 굴림갑들을 데리고 나타났다!':boss?'땅이 울린다… 화산왕이 부하들을 데리고 나타났다!':`야생 공룡 ${B.F.length}마리가 나타났다!${B.P?'':' (전투 펫 없이 혼자 싸운다)'}`);phaseC(true)}
 function upd(){if(!B)return;const set=(el,u)=>{if(!el||!u)return;const m=mx(u),w=cl(u.r.hp/m*100,0,100),i=el.querySelector('.bar i');i.style.width=w+'%';i.style.background=w<30?'#e0472a':w<60?'#e8b030':'#4cbf4a';const s=el.querySelector('small');if(s)s.textContent=`내구력 ${u.r.hp}/${m}`;el.classList.toggle('dead',!al(u))};
  B.F.forEach((u,i)=>set($('f'+i),u));set($('u-p'),B.P);set($('u-c'),B.C)}
 function head(t){CT.dataset.t=t;CT.textContent=`${t} · ${B.tm}초`}
@@ -387,8 +402,8 @@ CB.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b||!B||
 FO.addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b||!B||!B.pick)return;const i=+b.dataset.f;if(!al(B.F[i]))return;FO.classList.remove('picking');const t=B.pick;B.pick=null;setCmd({t,f:i})});
 async function resolve(){if(B.ph=='x')return;B.ph='x';clearInterval(B.iv);FO.classList.remove('picking');CB.innerHTML='';CT.textContent='전투 진행 중…';
  const acts=[{u:B.C,...(B.cmd.c||{t:'atk'})}];if(B.P&&al(B.P))acts.push({u:B.P,...(B.cmd.p||{t:'atk'})});
- B.F.forEach(u=>{if(al(u))acts.push({u,t:'atk'})});
- acts.forEach(a=>a.k=(a.t=='def'||(a.t=='sk'&&SP[a.u.r.sp].sk=='몸막이')?1e3:0)-(a.t=='sk'&&SP[a.u.r.sp].sk=='강타'?1e3:0)+a.u.st().spd*(.8+rnd()*.4));acts.sort((a,b)=>b.k-a.k);
+ B.turn++;if(!(B.amb=='us'&&B.turn==1))B.F.forEach(u=>{if(al(u))acts.push({u,t:'atk'})});
+ acts.forEach(a=>a.k=(B.amb=='them'&&B.turn==1&&a.u.k=='f'?2e3:0)+(a.t=='def'||(a.t=='sk'&&SP[a.u.r.sp].sk=='몸막이')?1e3:0)-(a.t=='sk'&&SP[a.u.r.sp].sk=='강타'?1e3:0)+a.u.st().spd*(.8+rnd()*.4));acts.sort((a,b)=>b.k-a.k);
  for(const a of acts){if(B.fled||!al(B.C)||!B.F.some(al))break;await act(a)}
  [B.C,B.P,...B.F].forEach(u=>{if(u)u.def=false});B.guard=null;
  if(B.fled){await wait(300);return end()}
@@ -423,18 +438,20 @@ async function hit(A,D,m,sk){let a=A.st(),d=D.st();if(A.bz)a={...a,atk:a.atk*1.4
  D.r.hp=Math.max(0,D.r.hp-v);if(D.slp>0&&D.r.hp>0){D.slp=0;setTimeout(()=>pop(D.dom,'깼다!','#fff'),300)}snd(cr?'crit':'hit');anim(D.dom,'shake');anim(D.dom,'flash');pop(D.dom,v+(cr?'!':''),cr?'#ffd23a':D.k=='f'?'#fff':'#ff8a7a');
  log(`${nm} ${D.n}에게 ${v}${cr?' 크리티컬!':''}${em>1.05?' (속성 유리)':em<.95?' (속성 불리)':''}${D.def?' (방어)':''}`);upd();await wait(700);
  if(D.r.hp<=0){if(D.k=='f')log(`${D.n}을(를) 쓰러뜨렸다!`);else if(D.k=='p'){D.r.loyal=Math.max(0,D.r.loyal-6);log(`${D.n}이(가) 기절했다… (충성도 -6)`)}else log(`${S.name}이(가) 쓰러졌다…`);await wait(700)}}
-async function lvp(p,g,tag){p.exp+=rd(g);while(p.exp>=need(p.lv)){p.exp-=need(p.lv);const o=mhp(p),gn=grow(p);p.lv++;p.hp=Math.max(0,p.hp+mhp(p)-o);p.loyal=Math.min(100,p.loyal+2);snd('lv');log(`${SP[p.sp].n}${tag} Lv.${p.lv}! 내구 +${gn[0]} 공 +${gn[1]} 방 +${gn[2]} 순 +${gn[3]}`);if(!tag){pop('u-p','LEVEL UP','#ffd23a');anim('u-p','flash')}await wait(1300)}}
+async function lvp(p,g,tag){p.exp+=rd(g);while(p.exp>=need(p.lv)){p.exp-=need(p.lv);const o=mhp(p),gn=grow(p);p.lv++;p.hp=Math.max(0,p.hp+mhp(p)-o);p.loyal=Math.min(100,p.loyal+2);snd('lv');log(`${SP[p.sp].n}${tag} Lv.${p.lv}! 내구 +${gn[0]} 공 +${gn[1]} 방 +${gn[2]} 순 +${gn[3]}`);if(!tag){pop('u-p','LEVEL UP','#ffd23a');anim('u-p','flash');stars('u-p')}flog(`${SP[p.sp].n} Lv.${p.lv} 달성!`);await wait(1300)}}
 async function win(){const ks=B.F.filter(u=>!u.cap&&u.r.hp<=0),ex=ks.reduce((s,u)=>s+u.r.lv*6+4,0)*(B.boss?3:1),sh=ks.reduce((s,u)=>s+u.r.lv*2+R(0,3),0);
+ {const rp0=S.pets.find(p=>p.id==S.rp),pn=B.P&&al(B.P)?B.P:null,r=document.createElement('div');r.className='res';r.id='res';r.innerHTML=`<h4>RESULT</h4><div><span>${esc(S.name)}</span><b>EXP +${ex}</b></div>${pn?`<div><span>${pn.n}</span><b>EXP +${ex}</b></div>`:''}${rp0&&!(pn&&pn.r===rp0)&&rp0.hp>0?`<div><span>${SP[rp0.sp].n} (탑승)</span><b>EXP +${rd(ex*.4)}</b></div>`:''}<div><span>조개</span><b>+${sh}</b></div>${(B.got||[]).map(g=>`<div><span>포획</span><b>${SP[g.sp].n} Lv.${g.lv}</b></div>`).join('')}`;$('fd').appendChild(r);setTimeout(()=>{const x=$('res');if(x)x.style.opacity=.25},1500)}
+ flog(`승리 · 경험치 +${ex} · 조개 +${sh}${(B.got||[]).length?' · 포획 '+B.got.map(g=>SP[g.sp].n).join(', '):''}`);
  S.shell+=sh;if(!B.boss)S.wins=(S.wins||0)+1;if(S.q&&S.q.c<S.q.n){if(S.q.k=='win')S.q.c++;else if(S.q.k=='kill')S.q.c=Math.min(S.q.n,S.q.c+ks.filter(u=>u.r.sp==S.q.sp).length)}log(`승리! 경험치 +${ex}, 조개 +${sh}`);await wait(1100);
- S.exp+=ex;while(S.exp>=need(S.lv)){S.exp-=need(S.lv);S.lv++;S.free+=3;S.hp=cmax();snd('lv');log(`${S.name} 레벨 업! Lv.${S.lv} · 능력치 포인트 +3 (내구력 전부 회복)`);pop('u-c','LEVEL UP','#ffd23a');anim('u-c','flash');await wait(1300)}
+ S.exp+=ex;while(S.exp>=need(S.lv)){S.exp-=need(S.lv);S.lv++;S.free+=3;S.hp=cmax();snd('lv');log(`${S.name} 레벨 업! Lv.${S.lv} · 능력치 포인트 +3 (내구력 전부 회복)`);pop('u-c','LEVEL UP','#ffd23a');anim('u-c','flash');stars('u-c');flog(`${S.name} Lv.${S.lv} 달성!`);await wait(1300)}
  if(B.P&&al(B.P))await lvp(B.P.r,ex,'');
  const rp=S.pets.find(p=>p.id==S.rp);if(rp&&!(B.P&&B.P.r===rp)&&rp.hp>0)await lvp(rp,ex*.4,'(탑승)');
  if(B.boss=='cave'){S.cb=1;log('수정껍질 대장을 쓰러뜨렸다! 화산 관문이 열렸다!');await wait(1800)}
  else if(B.boss){S.boss=true;log('화산왕을 쓰러뜨렸다! 부족의 영웅이 되었다!');await wait(1800)}
  for(const p of [...S.pets])if(p.loyal<=10){S.pets=S.pets.filter(x=>x!==p);if(S.bp==p.id)S.bp=S.pets[0]?.id;if(S.rp==p.id)S.rp=null;log(`${SP[p.sp].n}이(가) 주인을 떠났다… Leave`);await wait(1400)}
  end()}
-async function lose(){if(HUNT)setTimeout(()=>toast('자동 사냥 중 쓰러져서 멈췄어요. 레벨을 올리거나 고기를 챙겨 다시 해 보세요.'),2600);setHunt(false);log('눈앞이 캄캄해진다… 마을 치료소에서 깨어났다. (조개 10% 잃음)');await wait(1800);S.shell=Math.floor(S.shell*.9);healAll();S.m='v';MAP=MAPV;S.x=5;S.y=13;end()}
-function end(){const got=B&&B.got;clearInterval(B&&B.iv);B=null;if(got){if(HUNT)setTimeout(()=>toast(`새 펫 ${SP[got[0].sp].n} Lv.${got[0].lv}을(를) 잡았다! (펫 탭에서 확인)`),300);else setTimeout(()=>flipCard(got[0]),250)}if(S.q&&S.q.c>=S.q.n&&!S.q.told){S.q.told=1;setTimeout(()=>toast('의뢰 완료! 장로에게 가서 보상을 받으세요.'),got?2900:300)}$('bt').className='';FO.innerHTML='';$('u-p').innerHTML='';$('u-c').innerHTML='';$('bgw').innerHTML='';save();hud()}
+async function lose(){flog('패배… 치료소로 돌아왔다');if(HUNT)setTimeout(()=>toast('자동 사냥 중 쓰러져서 멈췄어요. 레벨을 올리거나 고기를 챙겨 다시 해 보세요.'),2600);setHunt(false);log('눈앞이 캄캄해진다… 마을 치료소에서 깨어났다. (조개 10% 잃음)');await wait(1800);S.shell=Math.floor(S.shell*.9);healAll();S.m='v';MAP=MAPV;S.x=5;S.y=13;end()}
+function end(){const got=B&&B.got;clearInterval(B&&B.iv);B=null;if(got){if(HUNT)setTimeout(()=>toast(`새 펫 ${SP[got[0].sp].n} Lv.${got[0].lv}을(를) 잡았다! (펫 탭에서 확인)`),300);else setTimeout(()=>flipCard(got[0]),250)}if(S.q&&S.q.c>=S.q.n&&!S.q.told){S.q.told=1;setTimeout(()=>toast('의뢰 완료! 장로에게 가서 보상을 받으세요.'),got?2900:300)}$('bt').className='';FO.innerHTML='';{const x=$('res');if(x)x.remove()}$('u-p').innerHTML='';$('u-c').innerHTML='';$('bgw').innerHTML='';save();hud()}
 
 /* ---------- 메뉴 · 상점 · 장로 · 캐릭터 생성 ---------- */
 function card(p,o={}){const b=SP[p.sp],s=pst(p),g=p.appr?grade(p):'x',C=ECARD[b.el.indexOf(Math.max(...b.el))];
