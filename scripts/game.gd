@@ -27,14 +27,14 @@ func cst() -> Dictionary:
 func cmax() -> int:
 	return roundi(cst()["hp"])
 
-func pet_by_id(id: String):
+func pet_by_id(id: String) -> Variant:
 	for p in S["pets"]:
 		if p["id"] == id:
 			return p
 	return null
 
-func battle_pet():
-	var p = pet_by_id(S["bp"])
+func battle_pet() -> Variant:
+	var p: Variant = pet_by_id(S["bp"])
 	if p != null and p["hp"] > 0:
 		return p
 	return null

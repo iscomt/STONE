@@ -25,6 +25,17 @@ jobs:
           mv /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
           ls ~/.local/share/godot/export_templates/
 
+      - name: Editor settings for Android
+        run: |
+          JAVA_DIR=$(dirname $(dirname $(readlink -f $(which javac || which java))))
+          echo "JAVA_DIR=$JAVA_DIR  ANDROID_HOME=$ANDROID_HOME"
+          ls /root/.config/godot/ || true
+          mkdir -p ~/.config/godot
+          for f in editor_settings-4.tres editor_settings-4.3.tres; do
+            printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$ANDROID_HOME" "$JAVA_DIR" "$GITHUB_WORKSPACE/debug.keystore" > ~/.config/godot/$f
+          done
+          cat ~/.config/godot/editor_settings-4.3.tres
+
       - name: Debug keystore for Android
         run: |
           keytool -genkeypair -v -keystore $GITHUB_WORKSPACE/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"

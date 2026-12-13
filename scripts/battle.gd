@@ -60,7 +60,7 @@ func start(foes: Array, is_boss: bool) -> void:
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	root.add_child(bg)
 	C = _unit("c", Game.S, Data.tex("man_%d" % int(Game.S["look"])), CHAR_POS, true)
-	var bp = Game.battle_pet()
+	var bp: Variant = Game.battle_pet()
 	P = _unit("p", bp, Data.pet_tex(bp["sp"]), PET_POS, true) if bp != null else null
 	for i in foes.size():
 		var f = _unit("f", foes[i], Data.pet_tex(foes[i]["sp"]), FOE_POS[i], false)
@@ -228,14 +228,14 @@ func _process(dt: float) -> void:
 	time_left -= dt
 	cmd_title.text = "%s · %d초" % [cmd_title.get_meta("t", ""), maxi(0, ceili(time_left))]
 	if time_left <= 0:
-		var f = _first_alive()
+		var f: Variant = _first_alive()
 		if not cmd.has("c"):
 			cmd["c"] = {"t": "atk", "f": f}
 		if alive(P) and not cmd.has("p"):
 			cmd["p"] = {"t": "atk", "f": f}
 		resolve()
 
-func _first_alive():
+func _first_alive() -> Variant:
 	for f in F:
 		if alive(f):
 			return f
@@ -328,8 +328,8 @@ func resolve() -> void:
 		return
 	phase_c(true)
 
-func _target(c: Dictionary):
-	var f = c.get("f", null)
+func _target(c: Dictionary) -> Variant:
+	var f: Variant = c.get("f", null)
 	if f != null and alive(f):
 		return f
 	return _first_alive()
@@ -357,10 +357,10 @@ func _act(u: Dictionary, c: Dictionary) -> void:
 			_pop(u, "방어", Color("8fd8ff"))
 			await _wait(0.5)
 		"atk":
-			var d = _target(c)
+			var d: Variant = _target(c)
 			if d: await _hit(u, d, 1.0, "")
 		"sk":
-			var d = _target(c)
+			var d: Variant = _target(c)
 			if d == null: return
 			if Data.SP[u["r"]["sp"]]["sk"] == "강타":
 				await _hit(u, d, 1.6, "강타")
@@ -387,7 +387,7 @@ func _act(u: Dictionary, c: Dictionary) -> void:
 			fled = ok
 			await _wait(0.7)
 		"cap":
-			var d = _target(c)
+			var d: Variant = _target(c)
 			if d == null: return
 			var ch = clampf(0.08 + 0.75 * (1.0 - float(d["r"]["hp"]) / mx(d)) - maxf(0, int(d["r"]["lv"]) - int(Game.S["lv"])) * 0.04, 0.03, 0.9)
 			say("%s이(가) %s에게 밧줄을 던졌다…" % [Game.S["name"], d["n"]])
