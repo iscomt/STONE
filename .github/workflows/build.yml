@@ -28,13 +28,13 @@ jobs:
       - name: Editor settings for Android
         run: |
           JAVA_DIR=$(dirname $(dirname $(readlink -f $(which javac || which java))))
-          echo "JAVA_DIR=$JAVA_DIR  ANDROID_HOME=$ANDROID_HOME"
-          ls /root/.config/godot/ || true
-          mkdir -p ~/.config/godot
-          for f in editor_settings-4.tres editor_settings-4.3.tres; do
-            printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$ANDROID_HOME" "$JAVA_DIR" "$GITHUB_WORKSPACE/debug.keystore" > ~/.config/godot/$f
+          mkdir -p ~/.config
+          cp -r /root/.config/godot ~/.config/godot
+          for f in ~/.config/godot/editor_settings-*.tres; do
+            grep -q "java_sdk_path" "$f" || echo "export/android/java_sdk_path = \"$JAVA_DIR\"" >> "$f"
+            echo "== $f"; grep -E "android|keystore" "$f"
           done
-          cat ~/.config/godot/editor_settings-4.3.tres
+          ls -la /root/debug.keystore || true
 
       - name: Debug keystore for Android
         run: |
@@ -53,7 +53,7 @@ jobs:
         run: |
           mkdir -p build/android
           ls -la "$GITHUB_WORKSPACE/debug.keystore"
-          godot --headless --export-debug "Android" build/android/dolddoggi.apk
+          godot --headless --verbose --export-debug "Android" build/android/dolddoggi.apk 2>&1 | tail -80; test -f build/android/dolddoggi.apk
           ls -la build/android
 
       - name: Package
