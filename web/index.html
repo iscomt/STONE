@@ -193,6 +193,9 @@ const SP={
  mam:{n:'털뭉치',b:[34,36,24,14],el:[4,6,0,0],col:'#a87448',l:'#e8b888',d:'#5e3a1c',belly:'#f0d0b0',acc:'#5e3a1c',sh:'mam',sk:'배수진',ride:1,r:3},
  saber:{n:'송곳니',b:[20,42,14,30],el:[0,0,7,3],col:'#f0963a',l:'#ffd8a0',d:'#b05a14',belly:'#fff0d8',acc:'#7a3a10',sh:'cat',sk:'독니',r:3},
  cbat:{n:'동굴날개',b:[18,32,12,36],el:[0,5,0,5],col:'#6a5a9a',l:'#b8a8e8',d:'#3a2e66',belly:'#e0d8ff',acc:'#e8d04a',sh:'wing',sk:'잠재우기',r:2},
+ thund:{n:'천둥갈기',b:[24,44,20,36],el:[0,0,3,7],col:'#3a4a8a',l:'#8aa8ff',d:'#1a2250',belly:'#dfe6ff',acc:'#ffe14a',sh:'raptor',sk:'날쌘발',ride:1,r:3},
+ obsid:{n:'흑요뿔',b:[36,38,40,10],el:[10,0,0,0],col:'#2e2a36',l:'#6a6478',d:'#121018',belly:'#8a7a6a',acc:'#ffb03a',sh:'horn',sk:'단단해지기',ride:1,r:3},
+ tidal:{n:'해일턱',b:[30,36,22,30],el:[0,7,0,3],col:'#1f6fa8',l:'#7ad0f0',d:'#0c3a60',belly:'#d8f4ff',acc:'#f6f0d0',sh:'long',sk:'물대포',ride:1,r:3},
  crys:{n:'수정껍질',b:[30,20,38,12],el:[7,3,0,0],col:'#a8d8f0',l:'#f0fcff',d:'#5a8eb0',belly:'#eaf8ff',acc:'#b88af0',sh:'snail',sk:'몸막이',r:2}};
 const SKL={
  강타:{d:'1.6배로 세게 친다. 가장 늦게 나간다.',tg:'one',m:1.6,pri:-1},
@@ -212,7 +215,7 @@ const SKL={
  급소찌르기:{d:'1.0배, 크리티컬 확률 +40%.',tg:'one',m:1,crit:.4},
  날쌘발:{d:'가장 먼저 0.9배로 친다.',tg:'one',m:.9,pri:1}};
 const SKD=Object.fromEntries(Object.entries(SKL).map(([k,v])=>[k,v.d]));
-const SKS={dodo:[['연속공격',1],['날쌘발',5],['회오리',10]],fire:[['강타',1],['불꽃숨',5],['급소찌르기',10]],bronto:[['강타',1],['물대포',5],['회복',10]],horn:[['강타',1],['돌팔매',5],['단단해지기',10]],boar:[['강타',1],['으르렁',5],['배수진',10]],snail:[['몸막이',1],['단단해지기',5],['회복',10]],stego:[['독니',1],['돌팔매',5],['단단해지기',10]],magma:[['배수진',1],['불꽃숨',5],['강타',10]],ptero:[['연속공격',1],['회오리',5],['급소찌르기',10]],arma:[['몸막이',1],['돌팔매',5],['단단해지기',10]],seal:[['잠재우기',1],['물대포',5],['회복',10]],cbat:[['잠재우기',1],['흡혈',5],['회오리',10]],crys:[['몸막이',1],['물대포',5],['단단해지기',10]],mam:[['배수진',1],['으르렁',5],['물대포',10]],saber:[['독니',1],['급소찌르기',5],['으르렁',10]],rex:[['강타',1],['불꽃숨',1],['으르렁',1]]};
+const SKS={dodo:[['연속공격',1],['날쌘발',5],['회오리',10]],fire:[['강타',1],['불꽃숨',5],['급소찌르기',10]],bronto:[['강타',1],['물대포',5],['회복',10]],horn:[['강타',1],['돌팔매',5],['단단해지기',10]],boar:[['강타',1],['으르렁',5],['배수진',10]],snail:[['몸막이',1],['단단해지기',5],['회복',10]],stego:[['독니',1],['돌팔매',5],['단단해지기',10]],magma:[['배수진',1],['불꽃숨',5],['강타',10]],ptero:[['연속공격',1],['회오리',5],['급소찌르기',10]],arma:[['몸막이',1],['돌팔매',5],['단단해지기',10]],seal:[['잠재우기',1],['물대포',5],['회복',10]],cbat:[['잠재우기',1],['흡혈',5],['회오리',10]],crys:[['몸막이',1],['물대포',5],['단단해지기',10]],mam:[['배수진',1],['으르렁',5],['물대포',10]],saber:[['독니',1],['급소찌르기',5],['으르렁',10]],rex:[['강타',1],['불꽃숨',1],['으르렁',1]],thund:[['날쌘발',1],['급소찌르기',5],['회오리',10]],obsid:[['단단해지기',1],['돌팔매',5],['강타',10]],tidal:[['물대포',1],['잠재우기',5],['회오리',10]]};
 for(const k in SKS){SP[k].sks=SKS[k];SP[k].sk=SKS[k][0][0]}
 const lsk=p=>SP[p.sp].sks.filter(x=>p.lv>=x[1]).map(x=>x[0]);
 const ECARD=[['#e8f8d0','#8cc860','#cdeeb0'],['#e0f0ff','#6aa8e0','#c8e4ff'],['#ffe4d4','#f08a5a','#ffd0b8'],['#fff4c8','#e8c050','#fff0b0']];
@@ -367,7 +370,7 @@ function move(dx,dy){if(!S||B||mv||ov.classList.contains('on'))return;const nx=S
  const rp=S.pets.some(p=>p.id==S.rp);mv={x:S.x,y:S.y,t:performance.now(),d:rp?120:180};S.x=nx;S.y=ny;hud();
  mv0=()=>{mv0=null;if(c=='H'){healAll();hud();toast('치료소: 너와 펫 모두 회복했다!')}else if(c=='.'&&rnd()<.1)wild(0);else if(c=='V'&&rnd()<.13)wild(1);else if(c==':'&&rnd()<.12)wild(2);save()}}
 function goMap(m,x,y,msg){if(HUNT)setHunt(false);S.m=m;MAP=m=='c'?MAPC:MAPV;S.x=x;S.y=y;mv=null;hud();save();if(msg)toast(msg)}
-const POOL=[[['dodo',10],['fire',10],['bronto',10],['horn',10],['boar',10],['snail',10],['seal',4],['arma',4]],[['magma',8],['ptero',8],['stego',8],['fire',5],['arma',4],['mam',2],['saber',2]],[['cbat',10],['crys',8],['snail',8],['arma',8],['seal',6],['stego',4],['mam',2]]];
+const POOL=[[['dodo',10],['fire',10],['bronto',10],['horn',10],['boar',10],['snail',10],['seal',4],['arma',4],['tidal',1]],[['magma',8],['ptero',8],['stego',8],['fire',5],['arma',4],['mam',2],['saber',2],['thund',1]],[['cbat',10],['crys',8],['snail',8],['arma',8],['seal',6],['stego',4],['mam',2],['obsid',1]]];
 function wpick(p){let t=p.reduce((a,b)=>a+b[1],0)*rnd();for(const[k,w]of p){if((t-=w)<0)return k}return p[0][0]}
 function wild(z){stop();EASY=z==0&&S.lv<5;const n=S.lv<3?(rnd()<.8?1:2):S.lv<6?(rnd()<.6?1:2):(rnd()<.5?1:rnd()<.7?2:3),band=S.y>=11?[1,2]:S.y>=9?[1,3]:S.y>=7?[2,4]:[3,5],cap=S.lv+1;startBattle(Array.from({length:n},()=>mkPet(wpick(POOL[z]),z==2?R(5,9):z?R(7,12):Math.min(R(band[0],band[1]),Math.max(1,cap)))))}
 let hold=null,hdir=null;const stop=()=>{clearInterval(hold);hold=null};
