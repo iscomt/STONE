@@ -34,7 +34,15 @@ button:focus-visible{outline:3px solid var(--lava);outline-offset:2px}
 .dlog{text-align:center;font-size:12.5px;min-height:34px;margin:5px 0;padding:3px 6px;border-radius:8px;background:#2b1d10d0;color:#fff3cf;display:flex;align-items:center;justify-content:center}
 .hand{display:flex;gap:5px;overflow-x:auto;padding:6px 2px 4px}.hand .card{flex:0 0 31%;cursor:pointer}
 .lvu{font-size:13px;padding:4px 0;border-bottom:2px dashed #d6bf8e}
-</style></head><body>
+</style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<filter id="paint" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+<feOffset in="SourceAlpha" dx="-6" dy="-8" result="o1"/><feGaussianBlur in="o1" stdDeviation="2.2" result="o1b"/>
+<feComposite in="SourceAlpha" in2="o1b" operator="out" result="shadeA"/><feFlood flood-color="#3a1030" flood-opacity=".26"/><feComposite in2="shadeA" operator="in" result="shade"/>
+<feGaussianBlur in="SourceAlpha" stdDeviation="3" result="bl"/>
+<feSpecularLighting in="bl" surfaceScale="3" specularConstant=".45" specularExponent="28" lighting-color="#ffffff" result="sp"><fePointLight x="-30" y="-50" z="120"/></feSpecularLighting>
+<feComposite in="sp" in2="SourceAlpha" operator="in" result="spec"/>
+<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="shade"/><feMergeNode in="spec"/></feMerge></filter>
+</defs></svg>
 
 <style>
 .game{width:min(100%,calc((100svh - 260px)*.75),480px);margin:0 auto;padding:10px 8px 24px}
@@ -496,7 +504,7 @@ function card(p,o={}){const b=SP[p.sp],s=pst(p),g=p.appr?grade(p):'x',de=b.el.in
  const st=(k,val,ix)=>`<div>${SIC[k]}<b>${val}</b><small class="${ic(ix)}">${ix}</small></div>`;
  return`<div class="card g-${g}${o.cls||''}" ${o.at||''} style="--c1:${C[0]};--c2:${C[1]};--c3:${C[2]};--f1:${F[0]};--f2:${F[1]};--f3:${F[2]}"><div class="fr">
  <div class="top"><span class="lv">Lv<b>${p.lv}</b></span><span class="nm">${b.n}</span><span class="gem">${g=='x'?'?':g}</span></div>
- <div class="art">${ebg(de)}<div class="pa">${dino(p.sp)}</div><div class="els">${b.el.map((x,i)=>x?`<span>${EIC[i]}${x}</span>`:'').join('')}</div><span class="rar">${'★'.repeat(b.r)}</span></div>
+ <div class="art">${ebg(de)}${g=="S"||g=="A"?`<div class="rays r${g}"></div>`:""}<div class="aura"></div><div class="pa">${dino(p.sp)}</div><div class="els">${b.el.map((x,i)=>x?`<span>${EIC[i]}${x}</span>`:'').join('')}</div><span class="rar">${'★'.repeat(b.r)}</span></div>
  <div class="sk">${b.sk}</div>
  <div class="cst">${st('atk',rd(s.atk),v.atk)}${st('def',rd(s.def),v.def)}${st('spd',rd(s.spd),v.spd)}${st('hp',rd(s.hp),v.hp)}</div>
  ${groLine(p)}</div>${o.tag?`<span class="ctag">${o.tag}</span>`:''}</div>`}
@@ -685,4 +693,13 @@ load();hud();huntUI();if(!S)create();setTimeout(cloudInit,0);
 .card.unk .art svg{filter:none;opacity:1}.card.unk .art .bg{filter:grayscale(1) brightness(.75)}.card.unk .art .pa svg{filter:brightness(0);opacity:.35}
 .card.sel{outline:4px solid #e0571f;outline-offset:1px}
 </style>
-</body></html>
+<style>
+.card .art .pa svg{filter:url(#paint) drop-shadow(0 1.6cqw 0 #0003)}
+.card.unk .art .pa svg{filter:brightness(0)}
+.card .art .aura{position:absolute;left:15%;right:15%;top:22%;bottom:6%;border-radius:50%;background:radial-gradient(closest-side,#fff9,#fff0);pointer-events:none}
+.card.g-S .art .aura{background:radial-gradient(closest-side,#fff7b0ee,#ffd23a55 55%,#fff0)}.card.g-A .art .aura{background:radial-gradient(closest-side,#f4dcffdd,#b070ff44 55%,#fff0)}
+.card .art .rays{position:absolute;left:50%;top:55%;width:170%;aspect-ratio:1;transform:translate(-50%,-50%);background:repeating-conic-gradient(from 0deg,#fff6 0 6deg,#fff0 6deg 18deg);-webkit-mask:radial-gradient(closest-side,#000 25%,#0000 75%);mask:radial-gradient(closest-side,#000 25%,#0000 75%);animation:rays 18s linear infinite;pointer-events:none}
+.card .art .rays.rS{background:repeating-conic-gradient(from 0deg,#fff3a0aa 0 6deg,#fff0 6deg 18deg)}.card .art .rays.rA{background:repeating-conic-gradient(from 0deg,#f0d0ff88 0 6deg,#fff0 6deg 18deg)}
+@keyframes rays{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.card .art::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#0000 55%,#0004 100%);pointer-events:none}
+</style></body></html>
