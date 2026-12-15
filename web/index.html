@@ -63,7 +63,7 @@ button:focus-visible{outline:3px solid var(--lava);outline-offset:2px}
  <div class="top"><h1>돌도끼 원정대</h1><span class="j" id="zone"></span></div>
  <div class="stat"><span id="who"></span><span id="hpv"></span><span>조개 <b id="sh">0</b></span><span>고기 <b id="mt">0</b></span></div>
  <div class="stage" id="stage">
-  <canvas id="cv"></canvas><div id="toast"></div><div id="flog"></div>
+  <canvas id="cv"></canvas><div id="hub"></div><div id="toast"></div><div id="flog"></div>
 
 <style>
 #bt{position:absolute;inset:0;z-index:5;display:none;flex-direction:column;background:#1e140b}
@@ -357,7 +357,7 @@ function obj(o,t){const X=IX(o.x,o.y),Y=IY(o.x,o.y);
 function drawMe(px,py,t,k){const X=IX(px,py),Y=IY(px,py),hop=mv?Math.abs(Math.sin(k*Math.PI))*5:Math.sin(t/380)*.8,rp=S.pets.find(p=>p.id==S.rp);
  if(rp){spr('p_'+rp.sp,()=>dino(rp.sp),X,Y+10-hop,66,66,face);spr('me'+S.look,()=>MAN(S.look),X+face*3,Y-20-hop,46,46,face)}
  else spr('me'+S.look,()=>MAN(S.look),X,Y+8-hop,54,54,face)}
-function frame(t){requestAnimationFrame(frame);if(!S||!W||B)return;
+function frame(t){requestAnimationFrame(frame);if(!S||!W||B||HUBM)return;
  cx.setTransform(DPR,0,0,DPR,0,0);const bg=cx.createRadialGradient(W/2,H/2,40,W/2,H/2,W);bg.addColorStop(0,S.m=='c'?'#2a2230':'#3b2a1a');bg.addColorStop(1,S.m=='c'?'#0c080e':'#140d07');cx.fillStyle=bg;cx.fillRect(0,0,W,H);
  let px=S.x,py=S.y,k=1;if(mv){k=Math.min(1,(t-mv.t)/mv.d);px=mv.x+(S.x-mv.x)*k;py=mv.y+(S.y-mv.y)*k;if(k>=1){mv=null;if(mv0)mv0()}}
  const sc=W/(TW*6.2);cx.translate(W/2,H*.55);cx.scale(sc,sc);cx.translate(-IX(px,py),-IY(px,py));
@@ -365,7 +365,7 @@ function frame(t){requestAnimationFrame(frame);if(!S||!W||B)return;
  const ob=[];for(let y=0;y<16;y++)for(let x=0;x<12;x++)if('TRbHSEABCGXKO'.includes(MAP[y][x]))ob.push({d:x+y,x,y,c:MAP[y][x]});
  ob.push({d:px+py+.01,me:1});ob.sort((a,b)=>a.d-b.d);const mX=IX(px,py),mY=IY(px,py),md=px+py;for(const o of ob){if(o.me){drawMe(px,py,t,k);continue}const ox=IX(o.x,o.y),oy=IY(o.x,o.y);cx.globalAlpha=o.d>md&&Math.abs(ox-mX)<44&&oy-mY<96&&'THSA'.includes(o.c)?.42:1;obj(o,t);cx.globalAlpha=1}}
 requestAnimationFrame(frame);
-function hud(){if(!S)return;$('who').innerHTML=`<b>${esc(S.name)}</b> Lv.${S.lv}`;$('hpv').textContent=`내구력 ${S.hp}/${cmax()} · 기력 ${S.mp??mmax()}/${mmax()}`;$('sh').textContent=S.shell;$('mt').textContent=S.meat;$('mb').textContent='상태 · 펫 · 가방'+(S.free?` (포인트 ${S.free})`:'');$('zone').textContent=S.m=='c'?'어둠 동굴 Lv.5~9':S.y<=4?'화산 지대 Lv.7~12':S.y<=9?'초원 Lv.1~5':'부족 마을'}
+function hud(){if(!S)return;$('who').innerHTML=`<b>${esc(S.name)}</b> Lv.${S.lv}`;$('hpv').textContent=`내구력 ${S.hp}/${cmax()} · 기력 ${S.mp??mmax()}/${mmax()}`;$('sh').textContent=S.shell;$('mt').textContent=S.meat;$('mb').textContent='상태 · 펫 · 가방'+(S.free?` (포인트 ${S.free})`:'');renderHub();$('zone').textContent=HUBM?(S.ex?REG[S.ex.rk].n+' 원정 중':'부족 마을'):S.m=='c'?'어둠 동굴 Lv.5~9':S.y<=4?'화산 지대 Lv.7~12':S.y<=9?'초원 Lv.1~5':'부족 마을'}
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
 function healAll(){S.hp=cmax();S.mp=mmax();S.pets.forEach(p=>p.hp=mhp(p));if(S.npc)S.npc.hp=rd(npcSt().hp)}
 let mv0=null;
@@ -450,7 +450,7 @@ function huntTick(){if(!HUNT||!S||B||mv||ov.classList.contains('on'))return;
 const GUIDE=`<h2>하는 법</h2>
 <h3>목표</h3><p>펫을 잡고 좋은 놈을 키워서 원정을 이어가요. 초원(Lv.1~5) → 장로의 성인식 시험 → 어둠 동굴(Lv.5~9)과 동굴 대장 → 화산 관문 → 화산 지대(Lv.7~12) → 화산왕.</p><h3>성인식 시험</h3><p>레벨 5, 펫 4종 도감 등록, 전투 10승을 채운 뒤 장로에게 보고하면 통과예요. 조개 50, 고기 5를 받고 마을 동쪽 어둠 동굴이 열려요.</p><h3>의뢰 게시판</h3><p>장로에게 의뢰를 하나씩 받을 수 있어요(특정 펫 쓰러뜨리기, 잡아 오기, 전투 승리). 다 채우면 장로에게 가서 조개와 고기를 받아요.</p><h3>펫 기술</h3><p>펫마다 기술이 3개예요. 처음엔 1개, <b>Lv.5</b>에 2번째, <b>Lv.10</b>에 3번째를 배워요. 펫 명령에서 배운 기술을 골라 쓰고, 센 기술은 쓰고 나면 몇 턴 쉬어야 해요(버튼에 남은 턴 표시). 야생 펫도 Lv.3부터 기술을 써요.</p><div class="sktab">${Object.entries(SKL).map(([k,v])=>`<div><b>${k}</b>${v.el!=null?`<span class="el" style="background:${ELC[v.el]}">${EN[v.el]}</span>`:''}<span>${v.d}</span></div>`).join('')}</div>
 <h3>속성과 상성</h3><div class="ewheel"><svg viewBox="0 0 200 200"><defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10Z" fill="#2b1d10"/></marker></defs><g fill="none" stroke="#2b1d10" stroke-width="3" marker-end="url(#ar)"><path d="M100 46 Q150 50 152 96"/><path d="M152 106 Q150 150 106 154"/><path d="M94 154 Q50 150 48 106"/><path d="M48 96 Q50 50 94 46"/></g>${[[100,30,0],[170,100,1],[100,170,2],[30,100,3]].map(([x,y,i])=>`<circle cx="${x}" cy="${y}" r="22" fill="${ELC[i]}" stroke="#2b1d10" stroke-width="3"/><text x="${x}" y="${y+8}" text-anchor="middle" font-size="22" fill="#fff" font-family="Jua">${EN[i]}</text>`).join('')}</svg></div><p>지 → 수 → 화 → 풍 → 지 순서로 화살표 쪽을 이겨요. 이기는 속성으로 치면 최대 <b>+30%</b>, 지는 속성으로 치면 <b>−30%</b>. 마주 보는 속성(지·화, 수·풍)끼리는 보정 없음, <b>같은 속성끼리는 −10%</b>(서로 잘 버팀).</p><p>속성은 합계 10을 나눠 가져서, 두 속성 섞인 펫은 비율만큼만 상성이 들어가요. 예) 화7·풍3이 지10을 치면 풍3 몫만 유리해서 +9%.</p><p><b>지형 보너스:</b> 초원에선 지속성, 동굴에선 수속성, 화산에선 화속성이 그 비율만큼 최대 +10% 더 세요. 불꽃숨·물대포·돌팔매·회오리는 펫 속성과 상관없이 그 기술 속성으로 계산해요. 전투 중 적 이름표의 <b>유리/불리</b>는 지금 내 펫으로 쳤을 때 기준이에요.</p>
-<h3>동료 고용</h3><p>장로에게 조개를 내면 동료 1명을 고용해요(전투 20번). 사냥꾼 토가는 급소 공격, 주술사 미야는 치유와 물 주술, 방패지기 둥구는 맨 먼저 나서서 나를 지켜요. 레벨은 내 레벨을 따라오고, 쓰러지면 치료소에서 회복해요.</p><h3>기력과 주술</h3><p>캐릭터 명령의 <b>주술</b>에서 기력을 써요. 치유(Lv.1), 정화(Lv.3), 속성 주술(Lv.5), 수호 결계(Lv.8). 기력은 레벨마다 늘고, 치료소·레벨업에서 다 차요. 전투 중엔 기력 열매로 20 채울 수 있어요.</p><h3>장비와 향</h3><p>편의점에서 무기(돌도끼 → 뼈창 → 흑요석 도끼)와 방어구(가죽옷 → 뼈갑옷 → 비늘갑옷)를 단계별로 바꿔요. 짐승 쫓는 향은 60걸음 동안 덜 만나고, 부르는 향은 2배로 만나요.</p><h3>이동</h3><p>방향키 ↖↗↙↘를 누르거나, 화면에서 가고 싶은 쪽을 누르고 있으면 걸어요. 초록 풀숲은 Lv.1~5(마을 가까울수록 약하고 북쪽으로 갈수록 강해요), 북쪽 화산 지대는 Lv.7~12 야생 펫이 나와요.</p>
+<h3>동료 고용</h3><p>장로에게 조개를 내면 동료 1명을 고용해요(전투 20번). 사냥꾼 토가는 급소 공격, 주술사 미야는 치유와 물 주술, 방패지기 둥구는 맨 먼저 나서서 나를 지켜요. 레벨은 내 레벨을 따라오고, 쓰러지면 치료소에서 회복해요.</p><h3>기력과 주술</h3><p>캐릭터 명령의 <b>주술</b>에서 기력을 써요. 치유(Lv.1), 정화(Lv.3), 속성 주술(Lv.5), 수호 결계(Lv.8). 기력은 레벨마다 늘고, 치료소·레벨업에서 다 차요. 전투 중엔 기력 열매로 20 채울 수 있어요.</p><h3>장비와 향</h3><p>편의점에서 무기(돌도끼 → 뼈창 → 흑요석 도끼)와 방어구(가죽옷 → 뼈갑옷 → 비늘갑옷)를 단계별로 바꿔요. 짐승 쫓는 향은 60걸음 동안 덜 만나고, 부르는 향은 2배로 만나요.</p><h3>마을</h3><p>마을 화면에서 건물을 누르면 바로 들어가요. 원정 출발(초원·동굴·화산 원정), 장로(힌트·감정·성인식·의뢰), 투기장(카드 대전), 치료소, 편의점, 보관소, 모닥불(동료 고용). 사냥은 전부 원정에서 해요.</p>
 <h3>전투</h3><p>매 턴 캐릭터와 전투 펫이 각각 명령을 내려요(30초 안에 안 고르면 자동 공격). 순발력이 높은 쪽이 먼저 움직이고, 방어는 가장 먼저, 강타는 가장 나중에 나가요. 속성은 지 → 수 → 화 → 풍 → 지 순서로 강해서 유리하면 최대 30% 더 아파요.</p>
 <h3>포획</h3><p>캐릭터 명령에서 포획을 고르고 대상을 눌러요. 체력을 많이 깎을수록, 내 레벨보다 낮을수록 잘 잡혀요. 파티(5마리)가 꽉 차면 마을 보관소(20마리)로 가요.</p>
 <h3>좋은 펫 고르기</h3><p>카드 아래 공·방·순·내 숫자는 같은 종·같은 레벨 평균을 100으로 본 값이에요. 106 이상 초록, 94 이하 빨강. 같은 종이 2마리 이상이면 펫 탭에서 비교할 수 있고, 성장 기록에서 레벨업마다 오른 수치를 볼 수 있어요. 레벨 1로 잡아야 바탕을 제대로 볼 수 있어요. 장로에게 조개 20개를 내면 급수(S~D)를 감정해 줘요.</p>
@@ -617,7 +617,7 @@ function trialChk(){return[[S.lv>=5,`레벨 5 이상 (지금 ${S.lv})`],[Object.
 function qzones(){return[0,...(S.trial?[2]:[]),...(gateOpen()?[1]:[])]}
 function newQuest(){const zs=qzones(),z=zs[R(0,zs.length-1)],sp=wpick(POOL[z]),k=['kill','kill','cap','win'][R(0,3)],w=z==1?3:z==2?2:1;if(k=='kill'){const n=R(3,6);return{k,sp,n,c:0,rw:[n*4*w+10,1]}}if(k=='cap')return{k,sp,n:1,c:0,rw:[20+15*w,2]};const n=R(5,10);return{k,n,c:0,rw:[n*3*w,1]}}
 function qdesc(q){return q.k=='kill'?`${SP[q.sp].n} ${q.n}마리 쓰러뜨리기`:q.k=='cap'?`${SP[q.sp].n} 1마리 잡아 오기`:`전투 ${q.n}번 이기기`}
-function openElder(keep){const tc=trialChk(),tok=tc.every(x=>x[0]);box.innerHTML=`${MAN(2).replace('<svg','<svg class="eld"')}<h2>부족 장로</h2><p>"${TIPS[(keep?tip-1:tip++)%TIPS.length]}"</p><h3>성인식 시험</h3>${S.trial?'<p class="note">통과! 마을 동쪽 어둠 동굴(Lv.5~9)이 열려 있다. 동굴 대장을 쓰러뜨리면 화산 관문이 열린다.</p>':`<p class="note">시험을 통과하면 마을 동쪽 어둠 동굴에 들어갈 수 있다.</p>${tc.map(([ok,t])=>`<div class="pt"><span>${ok?'✓':'·'} ${t}</span><span></span><b></b><span></span></div>`).join('')}<div class="row l"><button data-trial="1" ${tok?'':'disabled'}>시험 통과 보고하기</button></div>`}<h3>동료 고용</h3>${S.npc?`<div class="pt"><span><b>${NPCS[S.npc.k].n}</b> · ${NPCS[S.npc.k].role} · 남은 전투 ${S.npc.left}<br><small class="note">내구력 ${S.npc.hp}/${rd(npcSt().hp)} · 레벨은 나를 따라와요</small></span><span></span><span></span><button class="warn" data-fire="1">보내기</button></div>`:`<p class="note">조개를 내고 동료를 고용하면 전투 20번 동안 같이 싸워요. 레벨은 내 레벨을 따라가요.</p>${Object.entries(NPCS).map(([k,N])=>`<div class="pt"><span><b>${N.n}</b> · ${N.role} ${elv(N.el)}<br><small class="note">${N.d}</small></span><span></span><b>${npcCost(k)}</b><button data-hire="${k}" ${S.shell>=npcCost(k)?'':'disabled'}>고용</button></div>`).join('')}`}<h3>의뢰 게시판</h3>${S.q?`<div class="pt"><span>${qdesc(S.q)}</span><span></span><b>${S.q.c}/${S.q.n}</b><span></span></div><p class="note">보상: 조개 ${S.q.rw[0]}${S.q.rw[1]?` · 고기 ${S.q.rw[1]}`:''}</p><div class="row l"><button data-qok="1" ${S.q.c>=S.q.n?'':'disabled'}>보상 받기</button><button class="warn" data-qx="1">포기</button></div>`:`<p class="note">사냥, 포획, 승리 의뢰를 하나씩 받을 수 있다. 갈 수 있는 사냥터에서만 나온다.</p><div class="row l"><button data-qn="1">새 의뢰 받기</button></div>`}<h3>펫 감정 · 20조개</h3><p class="note">같은 종이라도 타고난 바탕(급수)이 달라요. S급은 625마리 중 1마리꼴. 가진 조개 ${S.shell}</p>${S.pets.map(p=>`<div class="pt"><span>${SP[p.sp].n} Lv.${p.lv}</span><span></span><b>${p.appr?grade(p)+'급':'??'}</b><button data-appr="${p.id}" ${p.appr||S.shell<20?'disabled':''}>감정</button></div>`).join('')}<div class="row"><button id="cl">닫기</button></div>`;ov.classList.add('on')}
+function openElder(keep){const tc=trialChk(),tok=tc.every(x=>x[0]);box.innerHTML=`${MAN(2).replace('<svg','<svg class="eld"')}<h2>부족 장로</h2><p>"${TIPS[(keep?tip-1:tip++)%TIPS.length]}"</p><h3>성인식 시험</h3>${S.trial?'<p class="note">통과! 어둠 동굴 원정(Lv.5~9)이 열려 있다. 동굴 대장을 쓰러뜨리면 화산 원정이 열린다.</p>':`<p class="note">시험을 통과하면 어둠 동굴 원정이 열린다.</p>${tc.map(([ok,t])=>`<div class="pt"><span>${ok?'✓':'·'} ${t}</span><span></span><b></b><span></span></div>`).join('')}<div class="row l"><button data-trial="1" ${tok?'':'disabled'}>시험 통과 보고하기</button></div>`}<p class="note">동료는 마을 아래쪽 모닥불에서 고용해요.</p><h3>의뢰 게시판</h3>${S.q?`<div class="pt"><span>${qdesc(S.q)}</span><span></span><b>${S.q.c}/${S.q.n}</b><span></span></div><p class="note">보상: 조개 ${S.q.rw[0]}${S.q.rw[1]?` · 고기 ${S.q.rw[1]}`:''}</p><div class="row l"><button data-qok="1" ${S.q.c>=S.q.n?'':'disabled'}>보상 받기</button><button class="warn" data-qx="1">포기</button></div>`:`<p class="note">사냥, 포획, 승리 의뢰를 하나씩 받을 수 있다. 갈 수 있는 사냥터에서만 나온다.</p><div class="row l"><button data-qn="1">새 의뢰 받기</button></div>`}<h3>펫 감정 · 20조개</h3><p class="note">같은 종이라도 타고난 바탕(급수)이 달라요. S급은 625마리 중 1마리꼴. 가진 조개 ${S.shell}</p>${S.pets.map(p=>`<div class="pt"><span>${SP[p.sp].n} Lv.${p.lv}</span><span></span><b>${p.appr?grade(p)+'급':'??'}</b><button data-appr="${p.id}" ${p.appr||S.shell<20?'disabled':''}>감정</button></div>`).join('')}<div class="row"><button id="cl">닫기</button></div>`;ov.classList.add('on')}
 /* ---------- 카드 대전 ---------- */
 const FOES=[{n:'견습 사냥꾼 토토',lv:[2,4],rw:25,mx:2,off:0},{n:'부족 전사 우가',lv:[5,7],rw:45,mx:2,off:1},{n:'동굴 탐험가 미루',lv:[7,9],rw:70,mx:3,off:2},{n:'바위주먹 쿠르',lv:[10,12],rw:100,mx:3,off:3},{n:'투기장 챔피언 라오',lv:[14,16],rw:180,mx:3,off:4}];
 const own=()=>[...S.pets,...(S.box||[])],DLIFE=50,DMAX=5;
@@ -695,17 +695,18 @@ function duelEnd(won){const f=FOES[DU.i],ex=won?rd(DU.foLv*8+10):rd(DU.foLv*3+3)
  box.innerHTML=`<h2>${won?'승리!':'패배…'}</h2><p class="j" style="font-size:22px;text-align:center">❤ ${Math.max(0,DU.me.L)} : ${Math.max(0,DU.fo.L)}</p><p>${won?`상금 ${f.rw}조개${DU.i==FOES.length-1?' · 투기장 챔피언이 되었다!':''}`:'덱 구성이나 내는 칸, 기술 쓰는 타이밍을 바꿔 다시 도전해 보세요.'}</p><p class="note">덱 카드 5장 경험치 +${ex}</p>${ups.length?`<h3>카드 레벨 업!</h3>${ups.map(u=>`<div class="lvu">⬆ ${u}</div>`).join('')}`:''}<div class="row"><button id="arn">투기장으로</button><button id="cl">닫기</button></div>`;DU=null}
 
 /* ---------- 원정 (사냥터 = 갈림길 지도, 전투 = 카드) ---------- */
-const REG={grass:{n:'초원',lv:[1,4],pool:0,rows:6,bossN:'멧돌돼지 우두머리',boss:()=>[mkPet('boar',5),mkPet('dodo',3),mkPet('snail',3)]}};
+const REG={grass:{n:'초원',lv:[1,4],pool:0,rows:6,bossN:'멧돌돼지 우두머리',boss:()=>[mkPet('boar',5),mkPet('dodo',3),mkPet('snail',3)]},
+ cave:{n:'어둠 동굴',lv:[5,9],pool:2,rows:7,bossN:'수정껍질 대장',boss:()=>[mkPet('arma',8),mkPet('crys',10),mkPet('arma',8)],need:()=>S.trial,lock:'장로의 성인식 시험을 통과해야 열려요'},
+ volc:{n:'화산',lv:[8,13],pool:1,rows:8,bossN:'화산왕',boss:()=>[mkPet('magma',11),mkPet('rex',14),mkPet('magma',11)],need:()=>S.cb||S.boss,lock:'동굴 원정의 수정껍질 대장을 쓰러뜨려야 열려요'}};
 const NODE={b:['전투','#d8553a'],c:['포획','#3a9ad8'],r:['휴식','#4cbf4a'],t:['보물','#e8b020'],e:['강적','#8a3ad8'],B:['대장','#2b1d10']};
 const exLmax=()=>40+S.lv*4;
 function genMap(rk){const g=REG[rk],rows=[];for(let r=0;r<g.rows;r++){const n=r==0?2:r==g.rows-1?1:R(2,3),row=[];for(let i=0;i<n;i++){let t='b';if(r==g.rows-1)t='B';else if(r==g.rows-2)t=rnd()<.6?'r':'t';else if(r>0){const x=rnd();t=x<.42?'b':x<.62?'c':x<.74?'r':x<.86?'t':(r>=2?'e':'b')}row.push({t,l:[],d:0})}rows.push(row)}
  for(let r=0;r<rows.length-1;r++){const a=rows[r],b=rows[r+1];a.forEach((nd,i)=>{const pi=a.length==1?.5:i/(a.length-1);b.forEach((_,j)=>{const pj=b.length==1?.5:j/(b.length-1);if(Math.abs(pi-pj)<=.5)nd.l.push(j)});if(!nd.l.length)nd.l.push(Math.round(pi*(b.length-1)))});b.forEach((_,j)=>{if(!a.some(nd=>nd.l.includes(j)))a[Math.min(a.length-1,Math.round(j/(Math.max(1,b.length-1))*(a.length-1)))].l.push(j)})}
  return rows}
 const exDeck=()=>{const ids=deckIds().length?deckIds():S.pets.slice(0,5).map(p=>p.id);return ids.map(id=>own().find(p=>p.id==id)).filter(Boolean)};
-function openExpStart(){const g=REG.grass;box.innerHTML=`<h2>원정 출발</h2><p>사냥터는 이제 <b>원정 지도</b>예요. 갈림길에서 칸을 골라 올라가며 카드로 싸우고, 펫을 잡고, 쉬고, 보물을 줍다가 맨 위의 대장을 쓰러뜨리면 원정 성공이에요.</p>
- <div class="pt"><span><b>${g.n} 원정</b><br><small class="note">야생 펫 Lv.${g.lv[0]}~${g.lv[1]} · 대장: ${g.bossN}</small></span><span></span><span></span><button data-exs="grass">${S.ex?'이어서 하기':'출발'}</button></div>
- <div class="pt"><span><b>동굴 원정</b><br><small class="note">준비 중 (지금은 마을 동쪽 동굴 입구로)</small></span><span></span><span></span><button disabled>준비 중</button></div>
- <h3>원정 덱</h3><div class="cards c5">${exDeck().map(p=>card(p,{cls:' xs'})).join('')}</div><p class="note">투기장 덱을 그대로 써요(없으면 파티 앞 5마리). 카드 내구력은 원정 내내 이어져요. 쓰러진 카드는 휴식 칸이나 마을 치료소에서 회복해요.</p>
+function openExpStart(){box.innerHTML=`<h2>원정 출발</h2><p class="note">갈림길에서 칸을 골라 올라가며 카드로 싸우고, 펫을 잡고, 쉬고, 보물을 줍다가 맨 위의 대장을 쓰러뜨리면 원정 성공이에요.</p>
+ ${Object.entries(REG).map(([k,g])=>{const ok=!g.need||g.need(),cur=S.ex&&S.ex.rk==k,busy=S.ex&&!cur;return`<div class="pt"><span><b>${g.n} 원정</b>${cur?' <small>(진행 중)</small>':''}<br><small class="note">${ok?`야생 펫 Lv.${g.lv[0]}~${g.lv[1]} · ${g.rows}층 · 대장: ${g.bossN}`:g.lock}</small></span><span></span><span></span><button data-exs="${k}" ${ok&&!busy?'':'disabled'}>${cur?'이어서':ok?'출발':'잠김'}</button></div>`}).join('')}
+ <h3>원정 덱</h3><div class="cards c5">${exDeck().map(p=>card(p,{cls:' xs'})).join('')}</div><p class="note">투기장 덱을 그대로 써요(없으면 파티 앞 5마리). 카드 내구력은 원정 내내 이어져요.</p>
  <div class="row"><button data-dk="exp">덱 편집</button><button id="cl">닫기</button></div>`;ov.classList.add('on')}
 function expStart(rk){if(!S.ex){if(!exDeck().some(p=>p.hp>0))return toast('싸울 수 있는 펫이 없어요. 치료소에 먼저 가세요.');S.ex={rk,map:genMap(rk),pos:null,L:exLmax(),gain:{sh:0,ex:0,cap:0}};save()}openExp()}
 function openExp(){const X=S.ex;if(!X)return;const g=REG[X.rk],M=X.map,H=M.length*74+20,reach=X.pos?M[X.pos[0]][X.pos[1]].l.map(j=>[X.pos[0]+1,j]):M[0].map((_,j)=>[0,j]),isR=(r,c)=>reach.some(([a,b])=>a==r&&b==c);
@@ -743,13 +744,37 @@ function wildEnd(res){const D=DU,X=S.ex;D.made.forEach(u=>{u.p.hp=Math.max(0,Mat
  S.shell+=sh;X.gain.sh+=sh;X.gain.ex+=ex;if(D.nt!='B')S.wins=(S.wins||0)+1;if(S.q&&S.q.c<S.q.n){if(S.q.k=='win')S.q.c++;else if(S.q.k=='kill')S.q.c=Math.min(S.q.n,S.q.c+ks.filter(u=>u.p.sp==S.q.sp).length)}
  const used=[...new Set(D.made.map(u=>u.p))];used.forEach(p=>{if(p.hp<=0)return;const o=p.lv,b0=pst(p);p.exp+=ex;while(p.exp>=need(p.lv)){p.exp-=need(p.lv);const om=mhp(p);grow(p);p.lv++;p.hp=Math.min(mhp(p),p.hp+mhp(p)-om);p.loyal=Math.min(100,p.loyal+2)}if(p.lv>o){const a=pst(p);ups.push(`${SP[p.sp].n} Lv.${o}→${p.lv} · 공+${rd(a.atk)-rd(b0.atk)} 방+${rd(a.def)-rd(b0.def)} 순+${rd(a.spd)-rd(b0.spd)} 내+${rd(a.hp)-rd(b0.hp)}`)}});
  const ol=S.lv;S.exp+=ex;while(S.exp>=need(S.lv)){S.exp-=need(S.lv);S.lv++;S.free+=3;S.hp=cmax();S.mp=mmax()}if(S.lv>ol)ups.unshift(`${S.name} Lv.${ol}→${S.lv} · 능력치 포인트 +${(S.lv-ol)*3}`);
- const boss=D.nt=='B';if(boss){S.exWins=(S.exWins||0)+1;const bonus=40;S.shell+=bonus;X.gain.sh+=bonus}
+ const boss=D.nt=='B';if(boss){S.exWins=(S.exWins||0)+1;if(X.rk=='cave')S.cb=1;if(X.rk=='volc')S.boss=true;const bonus=40;S.shell+=bonus;X.gain.sh+=bonus}
  snd('lv');save();hud();
  box.innerHTML=`<h2>${boss?'원정 성공!':'승리!'}</h2><div class="res2"><div><span>경험치 (싸운 카드·부족장)</span><b>+${ex}</b></div><div><span>조개</span><b>+${sh}${boss?' +40 (원정 보너스)':''}</b></div>${D.got.map(p=>`<div><span>포획</span><b>${SP[p.sp].n} Lv.${p.lv}</b></div>`).join('')}</div>${ups.length?`<h3>레벨 업!</h3>${ups.map(u=>`<div class="lvu">⬆ ${u}</div>`).join('')}`:''}
  ${boss?`<p>${REG[X.rk].bossN}를 쓰러뜨렸다! 이번 원정에서 조개 ${X.gain.sh}, 포획 ${X.gain.cap}마리.</p><div class="row"><button data-exdone="1">마을로</button></div>`:'<div class="row"><button data-exm="1">지도로</button></div>'}`;DU=null;if(boss){S.ex=null;save()}}
 function expFail(){const X=S.ex;S.ex=null;DU=null;S.shell=Math.floor(S.shell*.9);healAll();S.m='v';MAP=MAPV;S.x=5;S.y=13;save();hud();snd('fail');
  box.innerHTML=`<h2>원정 실패…</h2><p>부족장이 쓰러져 마을 치료소에서 깨어났다. 조개 10%를 잃었다.${X?` 이번 원정에서 얻은 조개 ${X.gain.sh}, 포획 ${X.gain.cap}마리는 남아 있다.`:''}</p><div class="row"><button id="cl">닫기</button></div>`;ov.classList.add('on')}
 
+
+/* ---------- 마을 화면 (걷기 대신 건물 누르기) ---------- */
+let HUBM=true;
+const emb=(sv,x,y,w,h)=>sv.replace('<svg ',`<svg x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" `);
+let VSVG=null;const ELDHUT=()=>HUT.replace(/<circle cx="70" cy="60"[^>]*\/><path d="M66 50[^>]*\/>/,'<g stroke="#2b1d10" stroke-width="2.5"><rect x="118" y="40" width="16" height="80" rx="3" fill="#a8703a"/><rect x="114" y="40" width="24" height="16" rx="4" fill="#d8553a"/><rect x="114" y="70" width="24" height="14" rx="4" fill="#3a86d8"/><circle cx="122" cy="48" r="2" fill="#fff"/><circle cx="130" cy="48" r="2" fill="#fff"/></g>').replace('viewBox="0 0 140 130"','viewBox="0 0 145 130"');
+function villageSvg(){if(VSVG)return VSVG;const P='#e8cf96',tr=[[18,40],[282,40],[10,140],[292,150],[14,262],[290,265],[150,395],[70,392],[232,392]];
+ VSVG=`<svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice" class="hbg" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="vg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe08a"/><stop offset="1" stop-color="#7cbf4e"/></linearGradient><linearGradient id="vsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8dcf6"/><stop offset="1" stop-color="#e8f6d8"/></linearGradient></defs>
+ <rect width="300" height="400" fill="url(#vg)"/><rect width="300" height="46" fill="url(#vsky)"/><path d="M0 46 L40 20 L80 40 L120 14 L170 42 L215 18 L260 38 L300 22 V50 H0Z" fill="#8aa0b8"/><path d="M0 50 Q75 36 150 48 Q225 36 300 50 V60 H0Z" fill="#a8d878"/>
+ <g fill="none" stroke="${P}" stroke-width="16" stroke-linecap="round"><path d="M150 200 L150 60"/><path d="M150 200 L60 105"/><path d="M150 200 L240 105"/><path d="M150 200 L55 205"/><path d="M150 200 L245 205"/><path d="M150 200 L60 320"/><path d="M150 200 L240 320"/></g>
+ <ellipse cx="150" cy="200" rx="58" ry="40" fill="${P}" stroke="#c9a868" stroke-width="3"/><ellipse cx="150" cy="200" rx="40" ry="26" fill="#f0dcaa"/>
+ ${emb(GATE,150,70,74,66)}${emb(ELDHUT(),60,82,104,92)}<g>${emb(ARENA,242,84,98,90)}</g>
+ <ellipse cx="38" cy="222" rx="26" ry="13" fill="#7ad0f0" stroke="#2b1d10" stroke-width="2.5"/><g stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".85"><path d="M30 210 q-4 -8 0 -14 q4 -6 0 -12"/><path d="M42 208 q-4 -8 0 -14 q4 -6 0 -12"/></g>${emb(HUT,72,196,70,64)}
+ ${emb(SHOP,244,200,92,86)}
+ <g stroke="#2b1d10" stroke-width="2.5" stroke-linejoin="round"><path d="M18 300 H102 V352 H18Z" fill="#a8d878" stroke="none"/>${[18,32,46,60,74,88,102].map(x=>`<rect x="${x-3}" y="296" width="6" height="22" rx="2" fill="#a87a42"/><rect x="${x-3}" y="340" width="6" height="22" rx="2" fill="#a87a42"/>`).join('')}<path d="M18 304 H102 M18 312 H102 M18 348 H102 M18 356 H102" stroke="#8a5a2a" stroke-width="4"/></g>
+ <g stroke="#2b1d10" stroke-width="2.5" stroke-linejoin="round"><rect x="206" y="340" width="60" height="12" rx="6" fill="#9a6a3a" transform="rotate(-6 236 346)"/><rect x="214" y="300" width="44" height="10" rx="5" fill="#9a6a3a"/><path d="M226 334 L246 314 M226 314 L246 334" stroke="#5a3416" stroke-width="6"/><path d="M236 296 C246 306 250 312 245 322 C242 330 230 330 227 322 C222 312 228 306 236 296Z" fill="#ff8a2a"/><path d="M236 308 C240 314 242 318 239 323 C237 327 233 327 232 323 C230 318 233 314 236 308Z" fill="#ffe14a" stroke="none"/></g>
+ ${tr.map(([x,y])=>emb(TREE,x,y,46,60)).join('')}</svg>`;return VSVG}
+const HS=[['ex','원정 출발',50,17],['el','장로',19,22],['ar','투기장',81,22],['he','치료소',18,52],['sh','편의점',82,52],['bx','보관소',20,84],['cp','동료',80,84]];
+function renderHub(){const h=$('hub');if(!h||!S)return;document.body.classList.toggle('hubmode',HUBM);if(!HUBM){h.innerHTML='';return}const rp=S.pets.find(p=>p.id==S.rp),bp=S.pets.find(p=>p.id==S.bp);
+ h.innerHTML=(PIX.village?`<img class="hbg" src="${PIX.village.d}" alt="">`:villageSvg())+HS.map(([k,n,x,y])=>`<button class="hs" data-hs="${k}" style="left:${x}%;top:${y}%"><span>${n}${k=='ex'&&S.ex?' · 진행 중':''}</span></button>`).join('')+`<div class="hme">${bp&&bp!==rp?`<div class="hbp">${dino(bp.sp)}</div>`:''}<div class="hman">${rp?`<div class="hrp">${dino(rp.sp)}</div>`:''}<div class="hmn">${MAN(S.look)}</div></div>${S.npc?`<div class="hnpc">${MAN(NPCS[S.npc.k].look)}</div>`:''}</div>`}
+function hireHtml(){return S.npc?`<div class="pt"><span><b>${NPCS[S.npc.k].n}</b> · ${NPCS[S.npc.k].role} · 남은 전투 ${S.npc.left}<br><small class="note">내구력 ${S.npc.hp}/${rd(npcSt().hp)} · 레벨은 나를 따라와요</small></span><span></span><span></span><button class="warn" data-fire="1">보내기</button></div>`:`<p class="note">조개를 내고 동료를 고용하면 전투 20번 동안 같이 싸워요. 레벨은 내 레벨을 따라가요.</p>${Object.entries(NPCS).map(([k,N])=>`<div class="pt"><span><b>${N.n}</b> · ${N.role} ${elv(N.el)}<br><small class="note">${N.d}</small></span><span></span><b>${npcCost(k)}</b><button data-hire="${k}" ${S.shell>=npcCost(k)?'':'disabled'}>고용</button></div>`).join('')}`}
+function openCamp(){box.innerHTML=`<h2>모닥불</h2><p class="note">떠돌이 사냥꾼들이 불을 쬐고 있어요. 가진 조개 <b>${S.shell}</b></p>${hireHtml()}<div class="row"><button id="cl">닫기</button></div>`;ov.classList.add('on')}
+$('hub').addEventListener('click',e=>{const b=e.target.closest('[data-hs]');if(!b||!S)return;snd('cap');const k=b.dataset.hs;
+ if(k=='ex')return openExpStart();if(k=='el')return openElder();if(k=='ar')return openArena();if(k=='sh')return openShop();if(k=='bx')return openMenu('x');if(k=='cp')return openCamp();
+ if(k=='he'){if(S.ex)return toast('원정 중에는 마을 치료소를 쓸 수 없어요. 원정 지도의 휴식 칸을 찾으세요.');healAll();hud();toast('치료소: 너와 펫 모두 회복했다!')}});
 function create(){T={name:'돌돌이',look:0,el:ELOPT[0],pts:[0,0,0,0],st:null};drawCreate()}
 function drawCreate(){const left=20-T.pts.reduce((a,b)=>a+b,0);
  box.innerHTML=`<h2>돌도끼 원정대</h2><p class="note">공룡과 원시인이 함께 사는 작은 부족 마을. 캐릭터를 만들고 첫 펫과 함께 북쪽 화산의 화산왕을 물리치세요.</p>
@@ -791,9 +816,9 @@ box.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return
  if(d.rel){if(!d.ok){d.ok=1;t.textContent='정말? 한 번 더';return}S.pets=S.pets.filter(p=>p.id!=d.rel);if(S.bp==d.rel)S.bp=S.pets[0]?.id;if(S.rp==d.rel)S.rp=null;save();return openMenu()}
  if(d.buy){const c={meat:10,fruit:15,repel:20,lure:20}[d.buy];if(S.shell<c)return;S.shell-=c;if(d.buy=='meat')S.meat++;else if(d.buy=='fruit')S.fruit=(S.fruit||0)+1;else{S.inc={k:d.buy,n:60};toast(d.buy=='repel'?'짐승 쫓는 향을 피웠다. 60걸음 동안 덜 만난다.':'짐승 부르는 향을 피웠다. 60걸음 동안 2배로 만난다.')}save();hud();return openShop()}
  if(d.gear){const T=d.gear=='w'?WT:AT,cur=S.gear[d.gear]||0,t=T[cur+1];if(!t||S.shell<t[2]||S.lv<t[3])return;const o=cmax();S.shell-=t[2];S.gear[d.gear]=cur+1;S.hp+=cmax()-o;toast(`${t[1]} 장착!`);save();hud();return openShop()}
- if(d.hire){const k=d.hire,c=npcCost(k);if(S.npc||S.shell<c)return;S.shell-=c;S.npc={k,hp:0,left:20};S.npc.hp=rd(npcSt().hp);toast(`${NPCS[k].n}: "좋아, 같이 가자!" (전투 20번)`);save();hud();return openElder(1)}
- if(d.fire){if(!d.ok){d.ok=1;t.textContent='정말 보내기?';return}S.npc=null;save();return openElder(1)}
- if(d.trial){if(S.trial||!trialChk().every(x=>x[0]))return;S.trial=1;S.shell+=50;S.meat+=5;save();hud();toast('성인식 통과! 조개 50, 고기 5를 받았다. 어둠 동굴이 열렸다!');return openElder(1)}
+ if(d.hire){const k=d.hire,c=npcCost(k);if(S.npc||S.shell<c)return;S.shell-=c;S.npc={k,hp:0,left:20};S.npc.hp=rd(npcSt().hp);toast(`${NPCS[k].n}: "좋아, 같이 가자!" (전투 20번)`);save();hud();return openCamp()}
+ if(d.fire){if(!d.ok){d.ok=1;t.textContent='정말 보내기?';return}S.npc=null;save();hud();return openCamp()}
+ if(d.trial){if(S.trial||!trialChk().every(x=>x[0]))return;S.trial=1;S.shell+=50;S.meat+=5;save();hud();toast('성인식 통과! 조개 50, 고기 5를 받았다. 어둠 동굴 원정이 열렸다!');return openElder(1)}
  if(d.qn){S.q=newQuest();save();return openElder(1)}
  if(d.qx){if(!d.ok){d.ok=1;t.textContent='정말 포기?';return}S.q=null;save();return openElder(1)}
  if(d.qok){if(!S.q||S.q.c<S.q.n)return;S.shell+=S.q.rw[0];S.meat+=S.q.rw[1]||0;toast(`의뢰 보상: 조개 +${S.q.rw[0]}${S.q.rw[1]?`, 고기 +${S.q.rw[1]}`:''}`);S.q=null;save();hud();return openElder(1)}
@@ -804,7 +829,7 @@ box.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return
  if(d.cm){if(T.pts[+d.cm]>0)T.pts[+d.cm]--;return drawCreate()}
  if(d.st){T.st=d.st;return drawCreate()}
  if(t.id=='go'){S={made:1,name:(T.name.trim()||'돌돌이').slice(0,6),look:T.look,el:T.el,pts:T.pts,free:0,lv:1,exp:0,gear:{},shell:30,meat:3,pets:[],bp:null,rp:null,x:5,y:13,boss:false,dex:{},arena:0,box:[],auto:false,mute:false,m:'v',wins:0};S.mp=mmax();MAP=MAPV;
-  S.hp=cmax();const p=mkPet(T.st,1);S.dex[T.st]=1;p.loyal=100;S.pets=[p];S.bp=p.id;save();ov.classList.remove('on');box.innerHTML='';hud();toast('화면을 누르거나 방향키로 걸어요. 풀숲에서 야생 공룡이 나와요!')}});
+  S.hp=cmax();const p=mkPet(T.st,1);S.dex[T.st]=1;p.loyal=100;S.pets=[p];S.bp=p.id;save();ov.classList.remove('on');box.innerHTML='';hud();toast('마을 건물을 누르면 들어가요. 사냥은 원정 출발에서!')}});
 load();hud();huntUI();if(!S)create();setTimeout(cloudInit,0);
 }
 </script>
@@ -864,4 +889,14 @@ load();hud();huntUI();if(!S)create();setTimeout(cloudInit,0);
 .exn:disabled{opacity:.55}.exn.done{background:#8a7a6a;opacity:.6}.exn.cur{outline:4px solid #fff;opacity:1}.exn.reach{opacity:1;animation:exg 1s infinite;box-shadow:0 0 0 4px #ffd23a,0 3px 0 #0005}@keyframes exg{50%{box-shadow:0 0 0 9px #ffd23a66,0 3px 0 #0005}}
 .tools{display:flex;gap:5px;align-items:center;margin:4px 0;flex-wrap:wrap}.tools span{font:13px Jua}.tools button{flex:1;min-width:0;padding:6px 4px;font-size:12.5px;min-height:0}.tools small{font:12px Jua}
 .res2 div{display:flex;justify-content:space-between;border-bottom:2px dashed #d6bf8e;padding:4px 0}.res2 b{font-family:Jua;font-weight:400}
+</style><style>
+#hub{position:absolute;inset:0;z-index:2;display:none;overflow:hidden}body.hubmode #hub{display:block}body.hubmode .pad,body.hubmode .hint,body.hubmode #hb,body.hubmode #hc{display:none}
+#hub .hbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hs{position:absolute;transform:translate(-50%,-50%);width:32%;height:24%;background:none!important;border:0!important;box-shadow:none!important;padding:0;min-height:0}
+.hs span{position:absolute;left:50%;bottom:2%;transform:translateX(-50%);font:15px Jua;background:linear-gradient(#f2e8d8,#b8a898);border:3px solid #2b1d10;border-radius:10px;padding:1px 10px;white-space:nowrap;box-shadow:0 3px 0 #0006;color:#2b1d10}
+.hs:active span{transform:translateX(-50%) translateY(3px);box-shadow:0 0 0 #0006}
+.hme{position:absolute;left:50%;top:50%;transform:translate(-50%,-56%);display:flex;align-items:flex-end;pointer-events:none}
+.hman{position:relative;width:86px;height:92px;animation:hb 1.6s ease-in-out infinite}.hman .hmn svg{position:absolute;left:12px;bottom:0;width:62px;height:62px}.hman .hrp svg{position:absolute;left:0;bottom:-6px;width:86px;height:86px}.hman .hrp+.hmn svg{bottom:34px}
+.hbp svg{width:66px;height:66px;animation:hb 1.9s ease-in-out infinite reverse}.hnpc svg{width:52px;height:52px;animation:hb 2.2s ease-in-out infinite}
+@keyframes hb{50%{transform:translateY(-4px)}}
 </style></body></html>
